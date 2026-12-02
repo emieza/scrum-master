@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% load icons %}
+
+{% block title %}Estadístiques · {{ projecte.nom }} · Scrum Master{% endblock %}
+
+{% block main_class %}wide{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="titles">
+    <p class="breadcrumb"><a href="{% url 'els_meus_projectes' %}">Els meus projectes</a> / {{ projecte.nom }}</p>
+    <h1>Estadístiques</h1>
+    <p class="muted">
+      Quina part de la feina de cada mòdul ha finalitzat cada equip, i si la té ben repartida.
+      {% if en_hores %}La feina es mesura en hores estimades.{% else %}Cada tasca compta igual, perquè el projecte no té hores estimades.{% endif %}
+    </p>
+  </div>
+  <div class="actions">
+    <a class="btn" href="{% url 'matriu_projecte' projecte.id %}">{% icon "grid" %}Matriu de progrés</a>
+    <a class="btn" href="{% url 'insignies_projecte' projecte.id %}">{% icon "award" %}Insígnies</a>
+  </div>
+</div>
+
+<p class="notice">
+  {% if projecte.estadistiques_visibles %}
+    Cada alumne veu les estadístiques del seu equip i, a sota, només les seves.
+  {% else %}
+    L'alumnat no veu les estadístiques: «Mostra les estadístiques a l'alumnat» està desactivat a
+    <a href="{% url 'edita_projecte' projecte.id %}">Edita el projecte</a>.
+  {% endif %}
+</p>
+
+{% if buit %}
+  <div class="empty">Aquest projecte encara no té specs.</div>
+{% elif not files %}
+  <div class="empty">Aquest projecte encara no té equips.</div>
+{% else %}
+  <div class="stat-grid-wrap">
+    <table class="stat-grid" id="graella-estadistiques">
+      <thead>
+        <tr>
+          <th scope="col" class="stat-grid-group">Equip</th>
+          <th scope="col" class="num">Finalitzat</th>
+          <th scope="col" class="num">Repartiment</th>
+          {% for modul in moduls %}
+            <th scope="col" class="num" title="{{ modul.nom }}"><span class="chip">{{ modul.nom }}</span></th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for fila in files %}
+          <tr>
+            <th scope="row" class="stat-grid-group">
+              <div class="group-cell">
+                <strong>{{ fila.equip.nom }}</strong>
+                <span class="btn-row">
+                  <a class="btn small" href="{% url 'estadistiques_equip' fila.equip.id %}">Stats</a>
+                  <a class="btn small" href="{% url 'tauler' fila.equip.id %}">Tauler</a>
+                </span>
+              </div>
+              <span class="muted">{{ fila.membres|default:"Sense membres" }}</span>
+            </th>
+            <td class="num" title="{{ fila.text }}"><strong>{{ fila.percent }}%</strong></td>
+            <td class="num">
+              {% if fila.equilibri.classe %}
+                <span class="share-state {{ fila.equilibri.classe }}">{{ fila.equilibri.text }}</span>
+              {% else %}
+                <span class="muted" title="{{ fila.equilibri.titol }}">{{ fila.equilibri.text }}</span>
+              {% endif %}
+            </td>
+            {% for cella in fila.celles %}
+              <td class="num stat-heat heat-{{ cella.calor }}" title="{{ cella.titol }}">
+                {% if cella.buit %}–{% else %}{{ cella.percent }}%{% endif %}
+              </td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted stat-note">
+    Cada casella és la part de la feina d'aquell mòdul que l'equip ha finalitzat: com més fosca, més.
+    Una spec de dos mòduls compta a tots dos.
+  </p>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  UI.stickyHeader(document.getElementById("graella-estadistiques"));
+</script>
+{% endblock %}
