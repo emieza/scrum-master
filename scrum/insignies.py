@@ -27,7 +27,7 @@ DEFINICIONS = [
         "nom": "Tothom treballa",
         "com": (
             "Ningú no ha fet menys feina de la que li tocaria a parts iguals, "
-            "amb un marge del 15% (com a mínim, el d'una tasca). La feina "
+            "amb un marge del 20% (com a mínim, el d'una tasca). La feina "
             "d'una tasca feta entre diverses persones es reparteix entre elles."
         ),
     },
@@ -37,7 +37,7 @@ DEFINICIONS = [
         "nom": "Feina ben repartida",
         "com": (
             "Ningú no ha fet més feina de la que li tocaria a parts iguals, "
-            "amb un marge del 15% (com a mínim, el d'una tasca)."
+            "amb un marge del 20% (com a mínim, el d'una tasca)."
         ),
     },
     {
@@ -64,7 +64,7 @@ DEFINICIONS = [
         "nom": "Tothom revisa",
         "com": (
             "Cada persona ha validat (de «Test» a «Finalitzat») la part que li "
-            "toca de les tasques dels companys, amb un marge del 15% (com a "
+            "toca de les tasques dels companys, amb un marge del 20% (com a "
             "mínim, d'una tasca)."
         ),
     },

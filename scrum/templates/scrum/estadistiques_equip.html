@@ -40,13 +40,45 @@
 
   <section class="card stat-card">
     <h2>Repartiment de la feina</h2>
-    <div class="share-head">
-      <div>
-        {% if repartiment.igual %}<p class="share-total">{{ repartiment.igual.titol }}</p>{% endif %}
-        <p class="muted">
-          {% if en_hores %}Les hores d'una tasca feta entre dues persones compten la meitat per a cadascuna.{% else %}Una tasca feta entre dues persones compta mitja per a cadascuna.{% endif %}
-          {% if not es_profe %}Hi veus la teva part i, plegada, la de la resta de l'equip.{% endif %}
-        </p>
+    {% if repartiment.igual %}<p class="share-total">{{ repartiment.igual.titol }}</p>{% endif %}
+    <p class="muted">
+      {% if en_hores %}Les hores d'una tasca feta entre dues persones compten la meitat per a cadascuna.{% else %}Una tasca feta entre dues persones compta mitja per a cadascuna.{% endif %}
+    </p>
+    <div class="share-body">
+      {# A bar per person from nothing; behind all of them, once, the equal part (dashed line) and its margin (band). #}
+      <div class="share-chart">
+        {% with igual=repartiment.igual %}
+          {% if igual %}
+            <div class="share-top" style="grid-row: 1">
+              <span style="left: {{ igual.ideal|stringformat:'s' }}%">
+                <strong>{{ igual.text }}</strong>
+                {% if igual.marge %}<span>{{ igual.marge }}</span>{% endif %}
+              </span>
+            </div>
+            <div class="share-plot" aria-hidden="true" style="grid-row: 2 / span {{ repartiment.files|length }}">
+              {% if igual.banda %}
+                <span class="share-band" style="left: {{ igual.banda.left|stringformat:'s' }}%; width: {{ igual.banda.width|stringformat:'s' }}%"></span>
+              {% endif %}
+              <span class="share-ideal" style="left: {{ igual.ideal|stringformat:'s' }}%"></span>
+            </div>
+          {% endif %}
+        {% endwith %}
+        {% for fila in repartiment.files %}
+          <div class="share-name" style="grid-row: {{ forloop.counter|add:1 }}">
+            {% if fila.pk %}<a href="#persona-{{ fila.pk }}">{{ fila.nom }}</a>{% else %}{{ fila.nom }}{% endif %}
+          </div>
+          <div class="share-cell" style="grid-row: {{ forloop.counter|add:1 }}" role="img" aria-label="{{ fila.resum }}" title="{{ fila.resum }}">
+            <span class="share-fill {{ fila.classe }}" style="width: {{ fila.amplada|stringformat:'s' }}%">{{ fila.text }}</span>
+          </div>
+          <div class="share-figure" style="grid-row: {{ forloop.counter|add:1 }}">
+            <span class="share-words">{{ fila.paraules }}</span>
+            {% if repartiment.igual %}<span class="share-number">{{ fila.diferencia }}</span>{% endif %}
+            {% if fila.estat %}<span class="share-state {{ fila.estat }}">{{ fila.etiqueta }}</span>{% endif %}
+          </div>
+        {% endfor %}
+        <div class="share-axis" aria-hidden="true" style="grid-row: {{ repartiment.ultima }}">
+          {% for marca in repartiment.marques %}<span style="left: {{ marca.left|stringformat:'s' }}%">{{ marca.text }}</span>{% endfor %}
+        </div>
       </div>
       <svg class="stat-ring" viewBox="0 0 120 120" role="img" aria-label="{{ repartiment.anell.resum }}">
         <g transform="rotate(-90 60 60)">
@@ -58,40 +90,12 @@
         <text x="60" y="76" class="stat-ring-note">{{ repartiment.anell.nota }}</text>
       </svg>
     </div>
-    {% with igual=repartiment.igual %}
-      {% if igual %}
-        <p class="muted share-caption">Com s'ha repartit</p>
-        <div class="share-bar" role="img" aria-label="{{ igual.resum }}">
-          {% for barra in igual.barres %}
-            <span class="stat-seg {{ barra.classe }}" title="{{ barra.nom }}: {{ barra.text }}" style="flex-grow: {{ barra.valor|stringformat:'s' }}">{{ barra.nom }} {{ barra.text }}</span>
-          {% endfor %}
-        </div>
-        {# The same length in equal parts; hatched, how far a division may be and still count as balanced. #}
-        <div class="share-equal" role="img" aria-label="A parts iguals: {{ igual.part }} per persona">
-          {% for zona in igual.zones %}
-            <span class="share-zone" style="left: {{ zona.left|stringformat:'s' }}%; width: {{ zona.width|stringformat:'s' }}%"></span>
-          {% endfor %}
-          {% for divisio in igual.divisions %}
-            <span class="share-division" style="left: {{ divisio|stringformat:'s' }}%"></span>
-          {% endfor %}
-          {% for ranura in igual.ranures %}
-            <span class="share-slot" style="left: {{ ranura|stringformat:'s' }}%">{{ igual.part }}</span>
-          {% endfor %}
-        </div>
-        {% if igual.zones %}
-          <p class="muted share-key">
-            <span class="share-zone-key" aria-hidden="true"></span>Marge acceptat al voltant de cada divisió (±{{ igual.marge }})
-          </p>
-        {% endif %}
-      {% endif %}
-    {% endwith %}
+    {% if repartiment.valorat %}
+      <p class="muted share-key"><span class="share-band-key" aria-hidden="true"></span>Marge de repartiment acceptable</p>
+    {% endif %}
     <ul class="share-people">
-      {% for fila in repartiment.files %}
-        <li>
-          <span class="stat-key {{ fila.classe }}" aria-hidden="true"></span>
-          <span>{% if fila.pk %}<a href="#persona-{{ fila.pk }}">{{ fila.nom }}</a>{% else %}{{ fila.nom }}{% endif %}: {{ fila.xifres }}{% if fila.frase %}, {{ fila.frase }}{% endif %}</span>
-          {% if fila.estat %}<span class="share-state {{ fila.estat }}">{{ fila.etiqueta }}</span>{% endif %}
-        </li>
+      {% for linia in repartiment.llegenda %}
+        <li><span class="stat-key {{ linia.classe }}" aria-hidden="true"></span><span>{{ linia.text }}</span></li>
       {% endfor %}
     </ul>
     {% if repartiment.aviat %}

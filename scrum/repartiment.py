@@ -17,7 +17,7 @@ sempre coincideixen:
     els seus membres;
   - la PART IGUAL és aquesta suma dividida entre les persones de l'equip. Les
     tasques són senceres i els equips petits, així que una persona està
-    «equilibrada» dins d'un marge del 15% de la part igual i mai de menys del
+    «equilibrada» dins d'un marge del 20% de la part igual i mai de menys del
     que val una tasca mitjana, i ningú amb menys de mitja tasca ho està.
     Ningú no es valora fins que hi ha, de mitjana, una tasca finalitzada per
     persona.
@@ -25,7 +25,7 @@ sempre coincideixen:
 
 from .models import TascaEquip
 
-MARGE = 0.15
+MARGE = 0.20
 PROFESSORAT = "professorat"
 EXMEMBRES = "exmembres"
 

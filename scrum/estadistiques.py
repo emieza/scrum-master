@@ -294,9 +294,8 @@ def _columnes_temps(fets, dades, mostrats, valor_de, text):
 def pagina_equip(equip, usuari, es_profe):
     """Context de la pàgina d'un equip.
 
-    El professorat hi veu cada membre, pel nom. Una persona de l'equip hi veu
-    l'equip amb la seva part al costat de la de la resta, plegada, i a sota
-    només ella.
+    L'equip es veu igual per a tothom que el pot veure, amb cada membre pel
+    nom. A sota, el professorat hi té cada persona i l'alumnat només ell mateix.
     """
     fets = Fets(equip.projecte, equip)
     membres = sorted(equip.membres.all(), key=lambda m: (_nom(m).lower(), m.pk))
@@ -307,19 +306,18 @@ def pagina_equip(equip, usuari, es_profe):
     credit = {pk: persona["credit"] for pk, persona in dades["persones"].items()}
     ids = [membre.pk for membre in membres]
 
-    # La gent dels gràfics: tothom, o «tu» i «la resta de l'equip».
-    if es_profe:
-        mostrats = [
-            {"pk": m.pk, "ids": [m.pk], "nom": _nom(m), "classe": "who-{}".format(i % COLORS), "jo": False}
-            for i, m in enumerate(membres)
-        ]
-    else:
-        mostrats = [{"pk": usuari.pk, "ids": [usuari.pk], "nom": "Tu", "classe": "who-0", "jo": True}]
-        resta = [pk for pk in ids if pk != usuari.pk]
-        if resta:
-            mostrats.append(
-                {"pk": None, "ids": resta, "nom": "Resta de l'equip", "classe": "who-rest", "jo": False}
-            )
+    # La gent dels gràfics: l'equip es veu igual per a tothom que el pot
+    # veure, amb cada membre pel nom i sempre amb el mateix color.
+    mostrats = [
+        {
+            "pk": m.pk,
+            "ids": [m.pk],
+            "nom": "{} (tu)".format(_nom(m)) if m.pk == usuari.pk and not es_profe else _nom(m),
+            "classe": "who-{}".format(i % COLORS),
+            "jo": m.pk == usuari.pk,
+        }
+        for i, m in enumerate(membres)
+    ]
 
     def valor_de(persona, valors):
         return sum(valors.get(pk, 0.0) for pk in persona["ids"])
@@ -356,47 +354,51 @@ def pagina_equip(equip, usuari, es_profe):
     for segment in segments:
         segment["percent"] = _percent(segment["valor"], total)
 
-    # Repartiment de la feina: l'anell de tot el projecte i, si l'equip té
-    # més d'una persona, una barra amb la feina finalitzada sobre les seves
-    # parts iguals. A sota, cada persona amb paraules.
+    # Repartiment de la feina: una barra per persona, des de zero, amb el que
+    # ha finalitzat. Darrere de totes, una sola vegada, la part igual (la línia
+    # discontínua) i el marge al seu voltant (la banda): una barra que acaba
+    # dins de la banda està equilibrada. Al costat, l'anell de tot el projecte.
     valorat = igual is not None and igual.valorat
+    sostre = max(
+        1,
+        math.ceil(
+            max(
+                [igual.maxim if valorat else 0, igual.part if igual is not None else 0]
+                + list(credit.values())
+            )
+        ),
+    )
+
+    def a(valor):
+        return round(min(100.0, valor * 100 / sostre), 2)
+
+    pas = max(1, math.ceil(sostre / 8))
     files = []
     for persona in mostrats:
-        propi = valor_de(persona, credit)
-        fila = {
-            "classe": persona["classe"],
-            "nom": persona["nom"],
-            "pk": persona["pk"] if es_profe else None,
-            "xifres": "{} ({}%)".format(text(propi), _percent(propi, total)),
-            "frase": "",
-            "estat": None,
-            "etiqueta": "",
-        }
-        if valorat and persona["pk"] is not None:
-            diferencia = round(propi - igual.part, 1)
-            ha, seva = ("has", "teva") if persona["jo"] else ("ha", "seva")
-            if diferencia == 0:
-                fila["frase"] = "{} fet just la {} part".format(ha, seva)
-            else:
-                fila["frase"] = "{} fet {} {} que la {} part".format(
-                    ha, text(abs(diferencia)), "més" if diferencia > 0 else "menys", seva
-                )
-            fila["estat"] = igual.estat(propi)
-            fila["etiqueta"] = ESTATS_REPARTIMENT.get(fila["estat"], "")
-        files.append(fila)
-    for segment in segments:
-        if segment["classe"] in ("who-staff", "seg-none"):
-            files.append(
-                {
-                    "classe": segment["classe"],
-                    "nom": segment["nom"],
-                    "pk": None,
-                    "xifres": "{} ({}%)".format(segment["text"], segment["percent"]),
-                    "frase": "",
-                    "estat": None,
-                    "etiqueta": "",
-                }
+        propi = credit[persona["pk"]]
+        diferencia = round(propi - igual.part, 1) if igual is not None else 0
+        estat = igual.estat(propi) if valorat else None
+        paraules = "{} ({}%)".format(text(propi), _percent(propi, total))
+        if diferencia:
+            paraules += ", {} {}".format(
+                text(abs(diferencia)), "per sobre" if diferencia > 0 else "per sota"
             )
+        files.append(
+            {
+                "classe": persona["classe"],
+                "nom": persona["nom"],
+                "pk": persona["pk"] if es_profe else None,
+                "amplada": a(propi),
+                "text": numero(propi),
+                "paraules": paraules,
+                "diferencia": ("+" if diferencia > 0 else "−" if diferencia < 0 else "")
+                + numero(abs(diferencia)),
+                "estat": estat,
+                "etiqueta": ESTATS_REPARTIMENT.get(estat, ""),
+                "resum": "{}: {}".format(persona["nom"], paraules)
+                + (", {}".format(ESTATS_REPARTIMENT[estat].lower()) if estat else ""),
+            }
+        )
     repartiment = {
         "anell": {
             "arcs": _anell(segments, total),
@@ -407,21 +409,22 @@ def pagina_equip(equip, usuari, es_profe):
             ),
         },
         "files": files,
+        "ultima": len(files) + 2,  # La fila de l'eix, sota les barres.
+        "marques": [{"left": a(valor), "text": valor} for valor in range(0, sostre + 1, pas)],
+        # El que no té barra pròpia és una línia més de la llegenda.
+        "llegenda": [
+            {
+                "classe": segment["classe"],
+                "text": "{}: {} ({}%)".format(segment["nom"], segment["text"], segment["percent"]),
+            }
+            for segment in segments
+            if segment["classe"] in ("who-staff", "seg-none")
+        ],
         "igual": None,
+        "valorat": valorat,
         "aviat": igual is not None and not igual.valorat,
     }
     if igual is not None:
-        barres = [
-            _segment(p["classe"], p["nom"], valor_de(p, credit), numero(valor_de(p, credit)))
-            for p in mostrats
-            if valor_de(p, credit) > 0
-        ]
-        zones = igual.valorat and igual.total > 0
-        abast = igual.marge / igual.total * 100 if zones else 0
-        # Una persona de l'equip només té una divisió seva: on acaba el seu tros.
-        divisions = [
-            (i + 1) * 100 / igual.mida for i in range(1 if not es_profe else igual.mida - 1)
-        ]
         repartiment["igual"] = {
             "titol": "{} entre {} persones (a parts iguals serien {})".format(
                 "{} finalitzades".format(text(igual.total))
@@ -430,22 +433,16 @@ def pagina_equip(equip, usuari, es_profe):
                 igual.mida,
                 text(igual.part),
             ),
-            "barres": barres,
-            "resum": ", ".join("{}: {}".format(b["nom"], b["text"]) for b in barres)
-            or "Cap tasca finalitzada",
-            "zones": [
-                {
-                    "left": round(max(0, at - abast), 2),
-                    "width": round(min(100, at + abast) - max(0, at - abast), 2),
-                }
-                for at in divisions
-            ]
-            if zones
-            else [],
-            "divisions": [round((i + 1) * 100 / igual.mida, 2) for i in range(igual.mida - 1)],
-            "ranures": [round((i + 0.5) * 100 / igual.mida, 2) for i in range(igual.mida)],
-            "part": numero(igual.part),
-            "marge": text(igual.marge),
+            "ideal": a(igual.part),
+            "text": "Ideal: {}".format(text(igual.part)),
+            "marge": "Marge ±{}".format(text(igual.marge)) if valorat else "",
+            "banda": {
+                # Des del mínim que es demana, que mai és menys de mitja tasca.
+                "left": a(igual.minim),
+                "width": round(a(igual.maxim) - a(igual.minim), 2),
+            }
+            if valorat
+            else None,
         }
 
     # Per mòdul: les persones una al costat de l'altra, i el que queda.
@@ -490,7 +487,7 @@ def pagina_equip(equip, usuari, es_profe):
         if not es_profe and membre.pk != usuari.pk:
             continue
         propi = dades["persones"][membre.pk]
-        classe = "who-{}".format(index % COLORS) if es_profe else "who-0"
+        classe = "who-{}".format(index % COLORS)
         estat = igual.estat(propi["credit"]) if igual is not None else None
         per_modul = []
         for modul in fets.moduls:

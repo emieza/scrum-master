@@ -699,6 +699,8 @@ class RepartimentTests(BaseKanban):
         igual = PartIgual({1: 40.0, 2: 20.0, 3: 0.0}, finalitzades=6, tasca=4)
         self.assertEqual(igual.part, 20)
         self.assertEqual(igual.marge, 4)  # Mai menys d'una tasca mitjana.
+        # Un 20% de la part igual quan això és més que una tasca.
+        self.assertEqual(PartIgual({1: 60.0, 2: 20.0}, finalitzades=6, tasca=4).marge, 8)
         self.assertEqual(igual.estat(40.0), "sobre")
         self.assertEqual(igual.estat(20.0), "equilibrat")
         self.assertEqual(igual.estat(0.0), "sota")
@@ -741,16 +743,34 @@ class EstadistiquesVistaTests(BaseKanban):
         self.assertContains(resposta, "16 h finalitzades entre 3 persones")
         self.assertTrue(resposta.context["per_sprints"])
 
-    def test_l_alumnat_nomes_s_hi_veu_a_si_mateix(self):
+    def test_l_alumnat_veu_l_equip_sencer_i_nomes_la_seva_seccio(self):
         self.entra(self.biel)
         resposta = self.client.get(self.de_l_equip)
         self.assertEqual(resposta.status_code, 200)
-        self.assertEqual([p["pk"] for p in resposta.context["persones"]], [self.biel.pk])
+        # L'equip, amb cada membre pel nom, com el veu el professorat.
         self.assertEqual(
-            [p["nom"] for p in resposta.context["mostrats"]], ["Tu", "Resta de l'equip"]
+            [p["nom"] for p in resposta.context["mostrats"]],
+            ["Anna Prova", "Biel Prova (tu)", "Carla Prova"],
         )
-        self.assertNotContains(resposta, "Anna Prova")
-        self.assertNotContains(resposta, "Carla Prova")
+        self.assertContains(resposta, "Anna Prova")
+        # A sota, només la seva secció.
+        self.assertEqual([p["pk"] for p in resposta.context["persones"]], [self.biel.pk])
+        self.assertNotContains(resposta, 'id="persona-{}"'.format(self.anna.pk))
+        self.assertNotContains(resposta, 'href="#persona-')
+
+    def test_el_grafic_del_repartiment(self):
+        self.entra(self.profe)
+        repartiment = self.client.get(self.de_l_equip).context["repartiment"]
+        # 16 hores entre 3: Anna 8, Biel 4, Carla 4. Marge: una tasca (4 h).
+        self.assertEqual(repartiment["igual"]["text"], "Ideal: 5,3 h")
+        self.assertEqual(repartiment["igual"]["marge"], "Marge ±4 h")
+        self.assertEqual(
+            [fila["paraules"] for fila in repartiment["files"]],
+            ["8 h (33%), 2,7 h per sobre", "4 h (17%), 1,3 h per sota", "4 h (17%), 1,3 h per sota"],
+        )
+        self.assertEqual({fila["estat"] for fila in repartiment["files"]}, {"equilibrat"})
+        self.assertEqual(repartiment["files"][0]["amplada"], 80.0)
+        self.assertEqual([l["classe"] for l in repartiment["llegenda"]], ["seg-none"])
 
     def test_amb_l_interruptor_apagat_l_alumnat_no_les_veu(self):
         self.projecte.estadistiques_visibles = False
