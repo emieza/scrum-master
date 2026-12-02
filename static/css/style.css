@@ -885,7 +885,7 @@ a.cell:hover { filter: brightness(0.92); }
 .stat-card h2 { margin: 0 0 8px; font-size: 1rem; }
 .stat-card > .muted { margin: 0 0 10px; }
 
-.stat-row { display: grid; grid-template-columns: minmax(110px, 300px) minmax(0, 1fr) 72px; align-items: center; gap: 12px; margin: 10px 0; }
+.stat-row { display: grid; grid-template-columns: minmax(110px, 300px) minmax(0, 1fr) 72px; align-items: center; gap: 12px 24px; margin: 10px 0; }
 .stat-row-name { min-width: 0; }
 .stat-row-name .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stat-row-figure { text-align: right; color: var(--text-muted); font-variant-numeric: tabular-nums; font-size: 0.9rem; }
