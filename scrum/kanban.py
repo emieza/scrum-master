@@ -91,6 +91,17 @@ def pot_veure_insignies(usuari, projecte):
     )
 
 
+def pot_veure_estadistiques(usuari, equip):
+    """Professorat sempre; l'alumnat, les del seu equip si el projecte les mostra."""
+    if pot_gestionar(usuari, equip.projecte):
+        return True
+    return (
+        usuari.is_authenticated
+        and equip.projecte.estadistiques_visibles
+        and equip.membres.filter(pk=usuari.pk).exists()
+    )
+
+
 def versio(equip):
     """Empremta de tot el que es veu al tauler de l'equip.
 

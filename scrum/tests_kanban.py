@@ -1,9 +1,11 @@
 import datetime
 
+from django.db import connection
 from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
-from . import insignies, kanban
+from . import estadistiques, insignies, kanban
 from .models import (
     Cicle,
     DoneSpec,
@@ -18,6 +20,7 @@ from .models import (
     TascaEvent,
     User,
 )
+from .repartiment import EXMEMBRES, PROFESSORAT, PartIgual, Pesos
 from .views import _clona_projecte
 
 
@@ -482,7 +485,6 @@ class VistesTests(BaseKanban):
 
     def test_insignies_i_matriu_no_fan_mes_consultes_amb_mes_equips(self):
         from django.db import connection
-        from django.test.utils import CaptureQueriesContext
 
         self.finalitza(self.spec, self.anna, self.biel)
         self.entra(self.profe)
@@ -632,4 +634,190 @@ class InsigniesCalculTests(BaseKanban):
         dades = self.insignies()
         # Queden 4 tasques entre 2 persones, 2 per cap: segueix repartit.
         self.assertTrue(dades["tothom_tasques"]["aconseguida"])
-        self.assertIn("2 tasques", dades["tothom_tasques"]["progres"])
+        # Les tasques valen 4 hores: 8 hores per cap.
+        self.assertIn("8 h", dades["tothom_tasques"]["progres"])
+
+
+class RepartimentTests(BaseKanban):
+    """La regla del crèdit, que comparteixen insígnies i estadístiques."""
+
+    def resum(self):
+        fets = estadistiques.Fets(self.projecte, self.equip)
+        return estadistiques.resum(fets, self.equip.pk, list(self.equip.membres.all()))
+
+    def test_una_tasca_val_les_seves_hores(self):
+        pesos = Pesos([(1, 4), (2, 10)])
+        self.assertTrue(pesos.en_hores)
+        self.assertEqual(pesos.de(2), 10)
+        self.assertEqual(pesos.text(2.5), "2,5 h")
+
+    def test_sense_hores_val_la_mitjana_de_les_estimades(self):
+        pesos = Pesos([(1, 4), (2, 10), (3, 0), (4, None)])
+        self.assertEqual(pesos.de(3), 7)
+        self.assertEqual(pesos.de(4), 7)
+        self.assertEqual(pesos.tasca, 7)
+
+    def test_projecte_sense_hores_compta_tasques(self):
+        pesos = Pesos([(1, 0), (2, None)])
+        self.assertFalse(pesos.en_hores)
+        self.assertEqual(pesos.de(1), 1)
+        self.assertEqual(pesos.text(1), "1 tasca")
+        self.assertEqual(pesos.text(1.5), "1,5 tasques")
+
+    def test_el_credit_son_hores_i_no_tasques(self):
+        self.specs[0].hores_estimades = 12
+        self.specs[0].save()
+        self.finalitza(self.specs[0], self.anna, self.biel)
+        self.finalitza(self.specs[1], self.biel, self.carla)
+        persones = self.resum()["persones"]
+        self.assertEqual(persones[self.anna.pk]["credit"], 12)
+        self.assertEqual(persones[self.biel.pk]["credit"], 4)
+        self.assertEqual(persones[self.biel.pk]["validades"], 1)
+
+    def test_una_tasca_compartida_es_reparteix(self):
+        self.mou(self.anna, kanban.EN_CURS)
+        kanban.canvia_colaborador(self.equip, self.spec, self.anna, kanban.MEMBRE, self.biel, True)
+        self.mou(self.anna, kanban.TEST)
+        self.mou(self.carla, kanban.FINALITZAT)
+        dades = self.resum()
+        self.assertEqual(dades["persones"][self.anna.pk]["credit"], 2)
+        self.assertEqual(dades["persones"][self.biel.pk]["credit"], 2)
+        self.assertEqual(dades["persones"][self.carla.pk]["credit"], 0)
+        self.assertEqual(dades["finalitzades"], 1)
+
+    def test_exmembres_i_professorat_van_a_part(self):
+        self.finalitza(self.specs[0], self.carla, self.anna)
+        self.equip.membres.remove(self.carla)
+        self.mou(self.profe, kanban.FINALITZAT, self.specs[1], rol=kanban.PROFE)
+        dades = self.resum()
+        self.assertEqual(dades["altres"][EXMEMBRES], 4)
+        self.assertEqual(dades["altres"][PROFESSORAT], 4)
+        self.assertEqual(sum(p["credit"] for p in dades["persones"].values()), 0)
+        self.assertIsNotNone(dades["igual"])
+
+    def test_la_part_igual_te_marge_i_un_minim(self):
+        igual = PartIgual({1: 40.0, 2: 20.0, 3: 0.0}, finalitzades=6, tasca=4)
+        self.assertEqual(igual.part, 20)
+        self.assertEqual(igual.marge, 4)  # Mai menys d'una tasca mitjana.
+        self.assertEqual(igual.estat(40.0), "sobre")
+        self.assertEqual(igual.estat(20.0), "equilibrat")
+        self.assertEqual(igual.estat(0.0), "sota")
+        self.assertTrue(igual.valorat)
+        self.assertFalse(PartIgual({1: 4.0, 2: 0.0}, finalitzades=1, tasca=4).valorat)
+
+    def test_la_feina_cau_al_sprint_en_que_es_finalitza(self):
+        self.finalitza(self.specs[0], self.anna, self.biel)
+        dades = self.resum()
+        self.assertEqual(dades["temps"], {self.sprint.id: {self.anna.pk: 4.0}})
+        # Finalitzada fora de les dates de qualsevol sprint.
+        tasca = self.tasca()
+        tasca.finalitzada_el -= datetime.timedelta(days=30)
+        tasca.save()
+        self.assertEqual(list(self.resum()["temps"]), [estadistiques.FORA])
+
+    def test_sense_sprints_va_per_setmanes(self):
+        self.sprint.delete()
+        self.finalitza(self.specs[0], self.anna, self.biel)
+        (clau,) = self.resum()["temps"]
+        self.assertEqual(clau.weekday(), 0)
+
+
+class EstadistiquesVistaTests(BaseKanban):
+    def setUp(self):
+        super().setUp()
+        ordre = [self.anna, self.biel, self.carla]
+        for index, spec in enumerate(self.specs[:4]):
+            self.finalitza(spec, ordre[index % 3], ordre[(index + 1) % 3])
+        self.de_l_equip = reverse("estadistiques_equip", args=[self.equip.id])
+        self.del_projecte = reverse("estadistiques_projecte", args=[self.projecte.id])
+
+    def test_el_professorat_hi_veu_tothom(self):
+        self.entra(self.profe)
+        resposta = self.client.get(self.de_l_equip)
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(len(resposta.context["persones"]), 3)
+        self.assertContains(resposta, "Anna Prova")
+        self.assertContains(resposta, "Carla Prova")
+        self.assertContains(resposta, "16 h finalitzades entre 3 persones")
+        self.assertTrue(resposta.context["per_sprints"])
+
+    def test_l_alumnat_nomes_s_hi_veu_a_si_mateix(self):
+        self.entra(self.biel)
+        resposta = self.client.get(self.de_l_equip)
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual([p["pk"] for p in resposta.context["persones"]], [self.biel.pk])
+        self.assertEqual(
+            [p["nom"] for p in resposta.context["mostrats"]], ["Tu", "Resta de l'equip"]
+        )
+        self.assertNotContains(resposta, "Anna Prova")
+        self.assertNotContains(resposta, "Carla Prova")
+
+    def test_amb_l_interruptor_apagat_l_alumnat_no_les_veu(self):
+        self.projecte.estadistiques_visibles = False
+        self.projecte.save()
+        self.entra(self.biel)
+        self.assertEqual(self.client.get(self.de_l_equip).status_code, 404)
+        self.assertNotContains(self.client.get(self.url("tauler")), self.de_l_equip)
+        self.entra(self.profe)
+        self.assertEqual(self.client.get(self.de_l_equip).status_code, 200)
+        self.assertContains(self.client.get(self.url("tauler")), self.de_l_equip)
+
+    def test_qui_no_es_de_l_equip_no_les_veu(self):
+        self.entra(self.extern)
+        self.assertEqual(self.client.get(self.de_l_equip).status_code, 404)
+        self.assertEqual(self.client.get(self.del_projecte).status_code, 404)
+        self.client.logout()
+        self.assertEqual(self.client.get(self.de_l_equip).status_code, 302)
+
+    def test_la_pagina_del_projecte_es_del_professorat(self):
+        self.entra(self.anna)
+        self.assertEqual(self.client.get(self.del_projecte).status_code, 404)
+        self.entra(self.profe)
+        resposta = self.client.get(self.del_projecte)
+        self.assertEqual(resposta.status_code, 200)
+        (fila,) = resposta.context["files"]
+        self.assertEqual(fila["percent"], 67)
+        self.assertEqual([c["percent"] for c in fila["celles"]], [67, 67])
+        self.assertEqual(fila["equilibri"]["text"], "Equilibrat")
+
+    def test_equip_d_una_persona_i_projecte_sense_specs(self):
+        self.equip.membres.set([self.anna])
+        self.entra(self.anna)
+        resposta = self.client.get(self.de_l_equip)
+        self.assertEqual(resposta.status_code, 200)
+        self.assertIsNone(resposta.context["repartiment"]["igual"])
+        Spec.objects.filter(projecte=self.projecte).delete()
+        self.assertContains(self.client.get(self.de_l_equip), "encara no té specs")
+
+    def test_les_consultes_no_creixen_amb_els_equips(self):
+        self.entra(self.profe)
+        self.client.get(self.del_projecte)
+        with CaptureQueriesContext(connection) as abans:
+            self.client.get(self.del_projecte)
+        for index in range(3):
+            equip = Equip.objects.create(nom="Equip {}".format(index), projecte=self.projecte)
+            equip.membres.set([self.extern])
+            self.mou(self.extern, kanban.EN_CURS, self.specs[index], equip=equip)
+        with CaptureQueriesContext(connection) as despres:
+            self.client.get(self.del_projecte)
+        self.assertEqual(len(despres), len(abans))
+
+    def test_l_interruptor_es_desa_i_es_clona(self):
+        self.assertTrue(self.projecte.estadistiques_visibles)
+        self.entra(self.profe)
+        url = reverse("edita_projecte", args=[self.projecte.id])
+        self.assertContains(self.client.get(url), 'name="estadistiques_visibles"')
+        dades = {
+            "nom": self.projecte.nom,
+            "inici": self.projecte.inici.isoformat(),
+            "final": self.projecte.final.isoformat(),
+            "insignies_presents": "1",
+        }
+        self.client.post(url, dict(dades, estadistiques_visibles="on"))
+        self.projecte.refresh_from_db()
+        self.assertTrue(self.projecte.estadistiques_visibles)
+        self.client.post(url, dades)
+        self.projecte.refresh_from_db()
+        self.assertFalse(self.projecte.estadistiques_visibles)
+        clon = _clona_projecte(self.projecte, "Clon", self.profe)
+        self.assertFalse(clon.estadistiques_visibles)

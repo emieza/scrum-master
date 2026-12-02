@@ -17,6 +17,9 @@
     {% if mostra_insignies %}
       <a class="btn" href="{% url 'insignies_projecte' projecte.id %}">{% icon "award" %}Insígnies</a>
     {% endif %}
+    {% if mostra_estadistiques %}
+      <a class="btn" href="{% url 'estadistiques_equip' equip.id %}">{% icon "chart" %}Estadístiques</a>
+    {% endif %}
     {% if es_profe %}
       <a class="btn" href="{% url 'matriu_projecte' projecte.id %}">{% icon "grid" %}Matriu de progrés</a>
     {% endif %}

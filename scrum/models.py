@@ -172,6 +172,14 @@ class Projecte(models.Model):
             "treball en equip del tauler Kanban."
         ),
     )
+    estadistiques_visibles = models.BooleanField(
+        "mostra les estadístiques a l'alumnat",
+        default=True,
+        help_text=(
+            "Si es desactiva, només el professorat veu les estadístiques "
+            "dels equips. L'alumnat només hi veu mai les del seu equip."
+        ),
+    )
 
     def __str__(self):
         return self.nom

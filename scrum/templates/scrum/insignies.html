@@ -15,6 +15,7 @@
   </div>
   {% if pot_gestionar %}
     <div class="actions">
+      <a class="btn" href="{% url 'estadistiques_projecte' projecte.id %}">{% icon "chart" %}Estadístiques</a>
       <a class="btn" href="{% url 'matriu_projecte' projecte.id %}">{% icon "grid" %}Matriu de progrés</a>
     </div>
   {% endif %}

@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% load icons %}
+
+{% block title %}Estadístiques · {{ equip.nom }} · Scrum Master{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="titles">
+    <p class="breadcrumb">
+      <a href="{% url 'projecte' projecte.id %}">{{ projecte.nom }}</a>
+      {% if es_profe %}/ <a href="{% url 'estadistiques_projecte' projecte.id %}">Estadístiques</a>{% endif %}
+    </p>
+    <h1>{{ equip.nom }}</h1>
+    <p class="muted">
+      {% if en_hores %}
+        La feina es mesura en hores estimades: cada tasca val les seves, i les d'una tasca feta entre
+        diverses persones es reparteixen entre elles.
+      {% else %}
+        Cada tasca val 1, i una tasca feta entre diverses persones es reparteix entre elles.
+      {% endif %}
+    </p>
+  </div>
+  <div class="actions">
+    <a class="btn" href="{% url 'tauler' equip.id %}">{% icon "columns" %}Tauler Kanban</a>
+  </div>
+</div>
+
+{% if buit %}
+  <div class="empty">Aquest projecte encara no té specs.</div>
+{% else %}
+<div class="stats">
+  <div class="stat-tiles">
+    {% for targeta in targetes %}
+      <div class="stat-tile">
+        <div class="stat-tile-label"><span class="status {{ targeta.estat }}">{% estat_icon targeta.estat %}{{ targeta.nom }}</span></div>
+        <div class="stat-tile-value">{{ targeta.n }}{% if targeta.nota %} <span class="stat-tile-note">{{ targeta.nota }}</span>{% endif %}</div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <section class="card stat-card">
+    <h2>Repartiment de la feina</h2>
+    <div class="share-head">
+      <div>
+        {% if repartiment.igual %}<p class="share-total">{{ repartiment.igual.titol }}</p>{% endif %}
+        <p class="muted">
+          {% if en_hores %}Les hores d'una tasca feta entre dues persones compten la meitat per a cadascuna.{% else %}Una tasca feta entre dues persones compta mitja per a cadascuna.{% endif %}
+          {% if not es_profe %}Hi veus la teva part i, plegada, la de la resta de l'equip.{% endif %}
+        </p>
+      </div>
+      <svg class="stat-ring" viewBox="0 0 120 120" role="img" aria-label="{{ repartiment.anell.resum }}">
+        <g transform="rotate(-90 60 60)">
+          {% for arc in repartiment.anell.arcs %}
+            <circle cx="60" cy="60" r="40" class="stat-arc {{ arc.classe }}" stroke-dasharray="{{ arc.dash }}" stroke-dashoffset="{{ arc.offset }}"></circle>
+          {% endfor %}
+        </g>
+        <text x="60" y="60" class="stat-ring-figure">{{ repartiment.anell.xifra }}</text>
+        <text x="60" y="76" class="stat-ring-note">{{ repartiment.anell.nota }}</text>
+      </svg>
+    </div>
+    {% with igual=repartiment.igual %}
+      {% if igual %}
+        <p class="muted share-caption">Com s'ha repartit</p>
+        <div class="share-bar" role="img" aria-label="{{ igual.resum }}">
+          {% for barra in igual.barres %}
+            <span class="stat-seg {{ barra.classe }}" title="{{ barra.nom }}: {{ barra.text }}" style="flex-grow: {{ barra.valor|stringformat:'s' }}">{{ barra.nom }} {{ barra.text }}</span>
+          {% endfor %}
+        </div>
+        {# The same length in equal parts; hatched, how far a division may be and still count as balanced. #}
+        <div class="share-equal" role="img" aria-label="A parts iguals: {{ igual.part }} per persona">
+          {% for zona in igual.zones %}
+            <span class="share-zone" style="left: {{ zona.left|stringformat:'s' }}%; width: {{ zona.width|stringformat:'s' }}%"></span>
+          {% endfor %}
+          {% for divisio in igual.divisions %}
+            <span class="share-division" style="left: {{ divisio|stringformat:'s' }}%"></span>
+          {% endfor %}
+          {% for ranura in igual.ranures %}
+            <span class="share-slot" style="left: {{ ranura|stringformat:'s' }}%">{{ igual.part }}</span>
+          {% endfor %}
+        </div>
+        {% if igual.zones %}
+          <p class="muted share-key">
+            <span class="share-zone-key" aria-hidden="true"></span>Marge acceptat al voltant de cada divisió (±{{ igual.marge }})
+          </p>
+        {% endif %}
+      {% endif %}
+    {% endwith %}
+    <ul class="share-people">
+      {% for fila in repartiment.files %}
+        <li>
+          <span class="stat-key {{ fila.classe }}" aria-hidden="true"></span>
+          <span>{% if fila.pk %}<a href="#persona-{{ fila.pk }}">{{ fila.nom }}</a>{% else %}{{ fila.nom }}{% endif %}: {{ fila.xifres }}{% if fila.frase %}, {{ fila.frase }}{% endif %}</span>
+          {% if fila.estat %}<span class="share-state {{ fila.estat }}">{{ fila.etiqueta }}</span>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+    {% if repartiment.aviat %}
+      <p class="muted share-early">Encara és aviat per valorar el repartiment: cal, de mitjana, una tasca finalitzada per persona.</p>
+    {% endif %}
+    {% if acceptat %}
+      <p class="muted share-early">
+        De la feina finalitzada que el professorat ja ha qualificat, n'ha acceptat
+        <strong>{{ acceptat.percent }}%</strong> ({{ acceptat.text }}).
+      </p>
+    {% endif %}
+  </section>
+
+  {% if temps %}
+    <section class="card stat-card">
+      <h2>{% if per_sprints %}Feina finalitzada a cada sprint{% else %}Feina finalitzada cada setmana{% endif %}</h2>
+      <div class="week-chart">
+        {% for columna in temps %}
+          <div class="week-col{% if columna.actual %} actual{% endif %}" role="img" aria-label="{{ columna.resum }}" title="{{ columna.resum }}">
+            <div class="week-total">{{ columna.text_fet }}</div>
+            <div class="week-stack">
+              {% for part in columna.parts %}
+                <div class="week-part {{ part.classe }}" style="height: {{ part.alt|stringformat:'s' }}%" title="{{ part.nom }}: {{ part.text }}">{{ part.text }}</div>
+              {% endfor %}
+              {% if columna.marca %}
+                <span class="week-plan" style="bottom: {{ columna.marca|stringformat:'s' }}%"></span>
+              {% endif %}
+            </div>
+            <div class="week-label">{{ columna.nom }}</div>
+            {% if columna.dates %}<div class="week-label muted">{{ columna.dates }}</div>{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+      <p class="muted week-note">
+        {% if per_sprints %}
+          Cada columna és un sprint, i hi surt la feina que es va finalitzar entre les seves dates.
+          La línia discontínua és la feina planificada per a aquell sprint.
+        {% else %}
+          Cada columna és una setmana (el dia és el dilluns).
+        {% endif %}
+        Compta la feina que ara està finalitzada.
+      </p>
+    </section>
+  {% endif %}
+
+  <section class="card stat-card">
+    <h2>Per mòdul professional</h2>
+    <p class="muted">Una spec de dos mòduls compta a tots dos.</p>
+    <ul class="stat-legend">
+      {% for persona in mostrats %}
+        <li><span class="stat-key {{ persona.classe }}" aria-hidden="true"></span>{{ persona.nom }}</li>
+      {% endfor %}
+      {% if altres %}<li><span class="stat-key who-staff" aria-hidden="true"></span>Professorat i exmembres</li>{% endif %}
+      <li><span class="stat-key seg-part" aria-hidden="true"></span>En curs</li>
+      <li><span class="stat-key seg-none" aria-hidden="true"></span>Pendent</li>
+    </ul>
+    {% for fila in moduls %}
+      <div class="stat-row">
+        <div class="stat-row-name"><span class="chip" title="{{ fila.modul.nom }}">{{ fila.modul.nom }}</span></div>
+        <div class="stat-bar" role="img" aria-label="{{ fila.resum }}">
+          {% for barra in fila.barres %}
+            <span class="stat-seg {{ barra.classe }}" title="{{ barra.nom }}: {{ barra.text }}" style="flex-grow: {{ barra.valor|stringformat:'s' }}">{{ barra.text }}</span>
+          {% endfor %}
+        </div>
+        <div class="stat-row-figure" title="{{ fila.resum }}">{{ fila.xifra }}</div>
+      </div>
+    {% endfor %}
+  </section>
+</div>
+
+{% for persona in persones %}
+  <section class="stats stat-student" id="persona-{{ persona.pk }}">
+    <div class="stat-student-head">
+      <h2><span class="stat-key {{ persona.classe }}" aria-hidden="true"></span> {% if persona.jo %}La teva feina{% else %}{{ persona.nom }}{% endif %}</h2>
+      {% if persona.estat %}<span class="share-state {{ persona.estat }}">{{ persona.etiqueta }}</span>{% endif %}
+    </div>
+    <div class="stat-tiles">
+      <div class="stat-tile">
+        <div class="stat-tile-label">Feina finalitzada</div>
+        <div class="stat-tile-value">{{ persona.credit }} <span class="stat-tile-note">en {{ persona.tasques }} {{ persona.tasques|pluralize:"tasca,tasques" }}</span></div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-tile-label">Tasques en curs</div>
+        <div class="stat-tile-value">{{ persona.actives }}</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-tile-label">Part de la feina de l'equip</div>
+        <div class="stat-tile-value">{{ persona.part }}{% if persona.part_igual %} <span class="stat-tile-note">a parts iguals, {{ persona.part_igual }}</span>{% endif %}</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-tile-label">Tasques validades als companys</div>
+        <div class="stat-tile-value">{{ persona.validades }}</div>
+      </div>
+    </div>
+    <div class="card stat-card">
+      <h3>Per mòdul professional</h3>
+      {% if persona.res %}
+        <p class="muted">{% if persona.jo %}Encara no has treballat en cap tasca.{% else %}Encara no ha treballat en cap tasca.{% endif %}</p>
+      {% else %}
+        {% for fila in persona.moduls %}
+          <div class="stat-row">
+            <div class="stat-row-name"><span class="chip" title="{{ fila.modul.nom }}">{{ fila.modul.nom }}</span></div>
+            <div class="stat-bar" role="img" aria-label="{{ fila.modul.nom }}: {{ fila.xifra }}">
+              {% for barra in fila.barres %}
+                <span class="stat-seg {{ barra.classe }}" title="{{ barra.nom }}: {{ barra.text }}" style="flex-grow: {{ barra.valor|stringformat:'s' }}">{{ barra.text }}</span>
+              {% endfor %}
+            </div>
+            <div class="stat-row-figure">{{ fila.xifra }}</div>
+          </div>
+        {% endfor %}
+      {% endif %}
+    </div>
+  </section>
+{% endfor %}
+{% endif %}
+{% endblock %}

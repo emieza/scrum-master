@@ -81,6 +81,10 @@
     <input type="checkbox" name="insignies_visibles" {% if dades.insignies_visibles %}checked{% endif %}>
     <span>Mostra les insígnies de treball en equip a l'alumnat (el professorat les veu sempre)</span>
   </label>
+  <label class="check">
+    <input type="checkbox" name="estadistiques_visibles" {% if dades.estadistiques_visibles %}checked{% endif %}>
+    <span>Mostra les estadístiques a l'alumnat: cadascú, les del seu equip (el professorat les veu sempre)</span>
+  </label>
 
   <button class="btn primary" type="submit">
     {% icon "save" %}{% if projecte %}Desa els canvis{% else %}Crea el projecte{% endif %}

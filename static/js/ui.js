@@ -66,5 +66,43 @@
     }
   });
 
-  window.UI = { toast: toast, openModal: openModal, closeModal: closeModal };
+  // Keeps the header of a wide table in view. Such a table sits in a box
+  // that scrolls sideways, which cannot use "sticky" against the page: once
+  // the header has scrolled out, it is pushed down by the distance it would
+  // be hidden (--stick), just under the top bar, down to the last row.
+  // `strip` picks the part of the header that stays (all of it when left out).
+  function stickyHeader(table, strip) {
+    if (!table || !table.tHead || !table.tBodies.length) {
+      return;
+    }
+    var head = table.tHead;
+    var bar = document.querySelector(".topbar");
+
+    function stick() {
+      var from = strip ? head.querySelector(strip) : null;
+      var kept = from ? head.getBoundingClientRect().height - (from.offsetTop - 6) : head.offsetHeight;
+      var under = bar ? bar.getBoundingClientRect().bottom : 0;
+      var hidden = under - (table.getBoundingClientRect().top + head.offsetHeight - kept);
+      var last = table.tBodies[0].lastElementChild;
+      var most = table.offsetHeight - head.offsetHeight - (last ? last.offsetHeight : 0);
+      var shift = Math.max(0, Math.min(hidden, most));
+      table.style.setProperty("--stick", Math.round(shift) + "px");
+      table.classList.toggle("stuck", shift > 0);
+    }
+
+    var frame = null;
+    function schedule() {
+      if (frame === null) {
+        frame = requestAnimationFrame(function () {
+          frame = null;
+          stick();
+        });
+      }
+    }
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    stick();
+  }
+
+  window.UI = { toast: toast, openModal: openModal, closeModal: closeModal, stickyHeader: stickyHeader };
 })();

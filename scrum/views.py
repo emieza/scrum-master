@@ -99,6 +99,7 @@ def _clona_projecte(projecte, nom, usuari, reseteja_hores_estimades=False):
         inici=avui,
         final=avui + durada_projecte,
         insignies_visibles=projecte.insignies_visibles,
+        estadistiques_visibles=projecte.estadistiques_visibles,
     )
     nou.admins.add(usuari)
 
@@ -587,6 +588,7 @@ def _projecte_form(request, projecte=None):
             "inici": avui.isoformat(),
             "final": (avui + datetime.timedelta(days=30)).isoformat(),
             "insignies_visibles": True,
+            "estadistiques_visibles": True,
         }
     else:
         dades = {
@@ -599,6 +601,7 @@ def _projecte_form(request, projecte=None):
             "inici": projecte.inici.isoformat(),
             "final": projecte.final.isoformat(),
             "insignies_visibles": projecte.insignies_visibles,
+            "estadistiques_visibles": projecte.estadistiques_visibles,
         }
     errors = []
 
@@ -608,9 +611,10 @@ def _projecte_form(request, projecte=None):
         if "centre" not in request.POST and request.user.centre_id:
             dades["centre"] = str(request.user.centre_id)
         # Una casella desmarcada no s'envia: el camp ocult diu que el
-        # formulari la portava, i sense ell es conserva el valor que hi havia.
+        # formulari les portava, i sense ell es conserva el valor que hi havia.
         if "insignies_presents" in request.POST:
             dades["insignies_visibles"] = "insignies_visibles" in request.POST
+            dades["estadistiques_visibles"] = "estadistiques_visibles" in request.POST
 
         centre = None
         if dades["centre"]:
@@ -658,6 +662,7 @@ def _projecte_form(request, projecte=None):
                     inici=inici,
                     final=final,
                     insignies_visibles=dades["insignies_visibles"],
+                    estadistiques_visibles=dades["estadistiques_visibles"],
                 )
                 projecte.admins.add(request.user)
                 missatge = "Projecte «{}» creat correctament.".format(projecte.nom)
@@ -669,6 +674,7 @@ def _projecte_form(request, projecte=None):
                 projecte.inici = inici
                 projecte.final = final
                 projecte.insignies_visibles = dades["insignies_visibles"]
+                projecte.estadistiques_visibles = dades["estadistiques_visibles"]
                 projecte.save()
                 missatge = "Projecte «{}» actualitzat correctament.".format(
                     projecte.nom

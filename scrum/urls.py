@@ -171,6 +171,16 @@ urlpatterns = [
         name="matriu_projecte",
     ),
     path(
+        "scrum/projecte/<int:projecte_id>/estadistiques",
+        views_kanban.estadistiques_projecte,
+        name="estadistiques_projecte",
+    ),
+    path(
+        "scrum/equips/<int:equip_id>/estadistiques",
+        views_kanban.estadistiques_equip,
+        name="estadistiques_equip",
+    ),
+    path(
         "scrum/tasques-bloquejades",
         views_kanban.tasques_bloquejades,
         name="tasques_bloquejades",

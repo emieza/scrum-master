@@ -111,6 +111,7 @@
         {% endif %}
         {% if pot_gestionar %}
           <a class="btn small" href="{% url 'matriu_projecte' projecte.id %}">{% icon "grid" %}Matriu de progrés</a>
+          <a class="btn small" href="{% url 'estadistiques_projecte' projecte.id %}">{% icon "chart" %}Estadístiques</a>
         {% endif %}
       </div>
     {% endif %}

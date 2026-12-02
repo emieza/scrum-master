@@ -12,7 +12,8 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from . import insignies, kanban
+from . import estadistiques, insignies, kanban
+from .repartiment import Pesos
 from .models import (
     Equip,
     Projecte,
@@ -72,6 +73,7 @@ def tauler(request, equip_id):
         interval=settings.KANBAN_POLL_SECONDS,
         es_profe=rol == kanban.PROFE,
         mostra_insignies=kanban.pot_veure_insignies(request.user, equip.projecte),
+        mostra_estadistiques=kanban.pot_veure_estadistiques(request.user, equip),
         sense_tasques=not any(columna["targetes"] for columna in context["columnes"]),
     )
     return render(request, "scrum/tauler.html", context)
@@ -233,7 +235,8 @@ def insignies_projecte(request, projecte_id):
         raise Http404("Les insígnies d'aquest projecte no són visibles.")
 
     pot_gestionar = kanban.pot_gestionar(request.user, projecte)
-    total_specs = projecte.specs.count()
+    pesos = Pesos.del_projecte(projecte)
+    total_specs = len(pesos)
     moduls_projecte = len(projecte.mps())
     # Totes les tasques del projecte en una sola lectura, repartides per equip.
     per_equip = {}
@@ -257,6 +260,7 @@ def insignies_projecte(request, projecte_id):
                 membres,
                 [tasca for tasca in seves if tasca.estat == kanban.FINALITZAT],
                 moduls_projecte,
+                pesos,
             ),
         )
         fila["aconseguides"] = sum(1 for i in fila["insignies"] if i["aconseguida"])
@@ -350,3 +354,29 @@ def tasques_bloquejades(request):
         "scrum/bloquejades.html",
         {"bloquejos": bloquejos, "ara": timezone.now()},
     )
+
+
+# ---- Estadístiques ----------------------------------------------------------------
+
+
+@login_required
+def estadistiques_projecte(request, projecte_id):
+    """Cada equip del projecte, en total i per mòdul. Només per al professorat."""
+    projecte = get_object_or_404(Projecte, pk=projecte_id)
+    if not kanban.pot_gestionar(request.user, projecte):
+        raise Http404
+    context = estadistiques.pagina_projecte(projecte)
+    context["projecte"] = projecte
+    return render(request, "scrum/estadistiques.html", context)
+
+
+@login_required
+def estadistiques_equip(request, equip_id):
+    """Un equip i, a sota, cada persona. L'alumnat només hi veu la seva part."""
+    equip = _equip(equip_id)
+    if not kanban.pot_veure_estadistiques(request.user, equip):
+        raise Http404("Les estadístiques d'aquest equip no són visibles.")
+    es_profe = kanban.pot_gestionar(request.user, equip.projecte)
+    context = estadistiques.pagina_equip(equip, request.user, es_profe)
+    context.update(equip=equip, projecte=equip.projecte, es_profe=es_profe)
+    return render(request, "scrum/estadistiques_equip.html", context)

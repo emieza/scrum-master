@@ -13,6 +13,7 @@
     <p class="muted">L'estat de cada tasca al tauler de cada equip. Fes clic en un equip per obrir-ne el tauler, o en una casella per obrir-ne la tasca.</p>
   </div>
   <div class="actions">
+    <a class="btn" href="{% url 'estadistiques_projecte' projecte.id %}">{% icon "chart" %}Estadístiques</a>
     <a class="btn" href="{% url 'insignies_projecte' projecte.id %}">{% icon "award" %}Insígnies</a>
     <a class="btn" href="{% url 'tasques_bloquejades' %}">{% icon "slash" %}Tasques bloquejades</a>
   </div>
@@ -70,46 +71,8 @@
 
 {% block extra_js %}
 <script>
-  // Only the page scrolls up and down. Once the header of the matrix has
-  // scrolled out, its bottom strip (the task numbers) is kept in view just
-  // under the top bar, down to the last row. A box that scrolls sideways
-  // cannot use "sticky" against the page, so the header is pushed down by
-  // the distance it would otherwise be hidden (--stick).
-  (function () {
-    var taula = document.getElementById("matriu");
-    if (!taula || !taula.tHead || !taula.tBodies.length) {
-      return;
-    }
-    var cap = taula.tHead;
-    var barra = document.querySelector(".topbar");
-
-    function enganxa() {
-      var numero = cap.querySelector(".col-num");
-      if (!numero) {
-        return;
-      }
-      var franja = cap.getBoundingClientRect().height - (numero.offsetTop - 6);
-      var sota = barra ? barra.getBoundingClientRect().bottom : 0;
-      var amagat = sota - (taula.getBoundingClientRect().top + cap.offsetHeight - franja);
-      var darrera = taula.tBodies[0].lastElementChild;
-      var maxim = taula.offsetHeight - cap.offsetHeight - (darrera ? darrera.offsetHeight : 0);
-      var distancia = Math.max(0, Math.min(amagat, maxim));
-      taula.style.setProperty("--stick", Math.round(distancia) + "px");
-      taula.classList.toggle("stuck", distancia > 0);
-    }
-
-    var frame = null;
-    function programa() {
-      if (frame === null) {
-        frame = requestAnimationFrame(function () {
-          frame = null;
-          enganxa();
-        });
-      }
-    }
-    window.addEventListener("scroll", programa, { passive: true });
-    window.addEventListener("resize", programa);
-    enganxa();
-  })();
+  // Only the page scrolls up and down: the strip with the task numbers stays
+  // under the top bar once the header has scrolled out (see UI.stickyHeader).
+  UI.stickyHeader(document.getElementById("matriu"), ".col-num");
 </script>
 {% endblock %}

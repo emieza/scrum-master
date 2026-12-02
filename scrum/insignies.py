@@ -5,18 +5,16 @@ la feina, no qui va més de pressa. Cada insígnia és una proporció sobre tot 
 que l'equip ha finalitzat fins ara, de manera que es pot perdre si l'equip
 deixa de treballar així.
 
-El mèrit d'una tasca finalitzada és de la persona responsable, no de qui l'ha
-passada a «Finalitzat». Només compten les persones que són a l'equip ara.
+La feina es compta com a ``repartiment.py``, igual que a les estadístiques:
+el que val cada tasca finalitzada es reparteix entre qui hi ha treballat, i
+només compten les persones que són a l'equip ara.
 """
 
 import math
 
 from .kanban import FINALITZAT
+from .repartiment import MARGE, Feina, PartIgual, Pesos
 
-# Fins on es pot allunyar una persona d'un repartiment a parts iguals: un 15%,
-# i mai menys d'una tasca, perquè les
-# tasques són senceres i els equips petits.
-MARGE = 0.15
 MIN_COBERTURA_MODULS = 0.5  # dels mòduls que ha treballat l'equip
 MIN_SOLITARI = 1 / 3  # de les tasques pròpies de cada persona
 MIN_MODULS_PROJECTE = 2
@@ -28,9 +26,9 @@ DEFINICIONS = [
         "icona": "🙌",
         "nom": "Tothom treballa",
         "com": (
-            "Ningú no ha finalitzat menys tasques de les que li tocarien a "
-            "parts iguals, amb un marge del 15% (com a mínim, d'una tasca). "
-            "Tothom en té almenys una."
+            "Ningú no ha fet menys feina de la que li tocaria a parts iguals, "
+            "amb un marge del 15% (com a mínim, el d'una tasca). La feina "
+            "d'una tasca feta entre diverses persones es reparteix entre elles."
         ),
     },
     {
@@ -38,8 +36,8 @@ DEFINICIONS = [
         "icona": "⚖️",
         "nom": "Feina ben repartida",
         "com": (
-            "Ningú no ha finalitzat més tasques de les que li tocarien a "
-            "parts iguals, amb un marge del 15% (com a mínim, d'una tasca)."
+            "Ningú no ha fet més feina de la que li tocaria a parts iguals, "
+            "amb un marge del 15% (com a mínim, el d'una tasca)."
         ),
     },
     {
@@ -47,8 +45,8 @@ DEFINICIONS = [
         "icona": "🧩",
         "nom": "Polivalents",
         "com": (
-            "Cada persona ha finalitzat tasques de, com a mínim, la meitat "
-            "dels mòduls professionals que ha treballat l'equip."
+            "Cada persona ha treballat en tasques finalitzades de, com a "
+            "mínim, la meitat dels mòduls professionals que ha tocat l'equip."
         ),
     },
     {
@@ -56,8 +54,8 @@ DEFINICIONS = [
         "icona": "🧭",
         "nom": "Autonomia",
         "com": (
-            "Cada persona ha finalitzat pel seu compte, sense col·laboradors, "
-            "almenys un terç de les seves tasques."
+            "Cada persona ha fet pel seu compte, sense col·laboradors, almenys "
+            "un terç de les tasques finalitzades en què ha treballat."
         ),
     },
     {
@@ -79,36 +77,36 @@ NO_DISPONIBLE = {
 }
 
 
-def _tasques(n):
-    return "{} {}".format(n, "tasca" if n == 1 else "tasques")
-
-
 def _percent(fraccio):
     return "{}%".format(round(fraccio * 100))
 
 
-def calcula(membres, finalitzades, moduls_projecte):
+def calcula(membres, feines, moduls_projecte, pesos):
     """Insígnies d'un equip.
 
     ``membres``: ids de les persones que són a l'equip ara.
-    ``finalitzades``: una entrada per tasca finalitzada, amb ``responsable``
-    (id), ``validada_per`` (id o None), ``moduls`` (conjunt d'ids)
-    i ``sola`` (sense col·laboradors).
+    ``feines``: una entrada per tasca finalitzada, amb ``feina`` (un
+    ``repartiment.Feina``), ``responsable`` i ``validada_per`` (ids o None) i
+    ``moduls`` (conjunt d'ids).
+    ``pesos``: el que val cada tasca del projecte (``repartiment.Pesos``).
     """
     ids = list(membres)
     mida = len(ids)
-    # Només compta la feina de qui és a l'equip ara.
-    propies = [t for t in finalitzades if t["responsable"] in membres]
+    # Només compta la feina que compta per a algú que és a l'equip ara.
+    propies = [t for t in feines if t["feina"].de_membre]
 
     per_persona = {
-        pk: {"n": 0, "soles": 0, "moduls": set(), "validades": 0, "validables": 0}
+        pk: {"credit": 0.0, "tasques": 0, "soles": 0, "moduls": set(), "validades": 0, "validables": 0}
         for pk in ids
     }
     for tasca in propies:
-        dades = per_persona[tasca["responsable"]]
-        dades["n"] += 1
-        dades["soles"] += 1 if tasca["sola"] else 0
-        dades["moduls"] |= tasca["moduls"]
+        feina = tasca["feina"]
+        for pk in feina.persones:
+            dades = per_persona[pk]
+            dades["credit"] += feina.part
+            dades["tasques"] += 1
+            dades["soles"] += 1 if len(feina.persones) == 1 else 0
+            dades["moduls"] |= tasca["moduls"]
         # Validacions fetes per membres: les del professorat no compten.
         if tasca["validada_per"] in membres:
             per_persona[tasca["validada_per"]]["validades"] += 1
@@ -116,15 +114,16 @@ def calcula(membres, finalitzades, moduls_projecte):
                 if pk != tasca["responsable"]:
                     per_persona[pk]["validables"] += 1
 
-    total = len(propies)
+    igual = PartIgual(
+        {pk: per_persona[pk]["credit"] for pk in ids}, len(propies), pesos.tasca
+    )
     moduls_equip = set().union(*(d["moduls"] for d in per_persona.values())) if ids else set()
 
     # Tot es mesura quan hi ha, de mitjana, una tasca finalitzada per persona.
-    prou = mida > 0 and total >= mida
-    espera = "Encara no compta: {} de {} tasques finalitzades".format(total, mida)
+    espera = "Encara no compta: {} de {} tasques finalitzades".format(len(propies), mida)
 
     def mesura(aconseguida, progres):
-        if not prou:
+        if not igual.valorat:
             return {"aconseguida": False, "progres": espera}
         return {"aconseguida": bool(aconseguida), "progres": progres}
 
@@ -134,19 +133,13 @@ def calcula(membres, finalitzades, moduls_projecte):
     def maxim(valors):
         return max(valors) if valors else 0
 
-    # Tasques: 12 tasques entre 3 persones en són 4 per cap, i entre 3 i 5 val.
-    comptes = [per_persona[pk]["n"] for pk in ids]
-    igual = total / mida if mida else 0
-    marge = max(1, igual * MARGE)
-    menys = max(1, math.ceil(igual - marge))
-    mes = math.floor(igual + marge)
-
+    credits = [per_persona[pk]["credit"] for pk in ids]
     cobertura = [
         len(per_persona[pk]["moduls"]) / len(moduls_equip) if moduls_equip else 0
         for pk in ids
     ]
     solitari = [
-        per_persona[pk]["soles"] / per_persona[pk]["n"] if per_persona[pk]["n"] else 0
+        per_persona[pk]["soles"] / per_persona[pk]["tasques"] if per_persona[pk]["tasques"] else 0
         for pk in ids
     ]
 
@@ -164,14 +157,19 @@ def calcula(membres, finalitzades, moduls_projecte):
             pitjor = (dades["validades"], cal)
     pitjor = pitjor or (0, 0)
 
+    # La comparació tolera l'arrodoniment de sumar parts de tasques.
     resultats = {
         "tothom_tasques": mesura(
-            minim(comptes) >= menys,
-            "Qui menys: {} (mínim {})".format(_tasques(minim(comptes)), menys),
+            minim(credits) >= igual.minim - 1e-9,
+            "Qui menys: {} (mínim {})".format(
+                pesos.text(minim(credits)), pesos.text(igual.minim)
+            ),
         ),
         "repartida_tasques": mesura(
-            maxim(comptes) <= mes,
-            "Qui més: {} (màxim {})".format(_tasques(maxim(comptes)), mes),
+            maxim(credits) <= igual.maxim + 1e-9,
+            "Qui més: {} (màxim {})".format(
+                pesos.text(maxim(credits)), pesos.text(igual.maxim)
+            ),
         ),
         "polivalents": mesura(
             bool(moduls_equip) and minim(cobertura) >= MIN_COBERTURA_MODULS,
@@ -180,7 +178,7 @@ def calcula(membres, finalitzades, moduls_projecte):
             ),
         ),
         "autonomia": mesura(
-            minim(solitari) >= MIN_SOLITARI,
+            minim(solitari) >= MIN_SOLITARI - 1e-9,
             "Qui menys: {} en solitari (cal {})".format(
                 _percent(minim(solitari)), _percent(MIN_SOLITARI)
             ),
@@ -215,31 +213,33 @@ def calcula(membres, finalitzades, moduls_projecte):
     return llista
 
 
-def de_tasques(membres, tasques, moduls_projecte):
+def de_tasques(membres, tasques, moduls_projecte, pesos):
     """Insígnies a partir de tasques finalitzades ja llegides.
 
     ``tasques`` han de portar precarregats ``spec__mp`` i ``colaboradors``.
     """
-    finalitzades = [
+    feines = [
         {
+            "feina": Feina(tasca, membres, pesos.de(tasca.spec_id)),
             "responsable": tasca.responsable_id,
             "validada_per": tasca.validada_per_id,
             "moduls": {mp.pk for mp in tasca.spec.mp.all()},
-            "sola": not tasca.colaboradors.all(),
         }
         for tasca in tasques
     ]
-    return calcula(membres, finalitzades, moduls_projecte)
+    return calcula(membres, feines, moduls_projecte, pesos)
 
 
-def de_l_equip(equip, moduls_projecte=None):
+def de_l_equip(equip, moduls_projecte=None, pesos=None):
     """Llegeix de la base de dades el que cal i calcula les insígnies."""
     if moduls_projecte is None:
         moduls_projecte = len(equip.projecte.mps())
+    if pesos is None:
+        pesos = Pesos.del_projecte(equip.projecte)
     membres = set(equip.membres.values_list("pk", flat=True))
     tasques = (
         equip.tasques.filter(estat=FINALITZAT, spec__projecte=equip.projecte_id)
         .select_related("spec")
         .prefetch_related("spec__mp", "colaboradors")
     )
-    return de_tasques(membres, tasques, moduls_projecte)
+    return de_tasques(membres, tasques, moduls_projecte, pesos)
