@@ -904,10 +904,6 @@ a.cell:hover { filter: brightness(0.92); }
 
 /* What a segment stands for. Each has its fill, the text that reads on it,
    and the same colour as the stroke of an arc of the ring. */
-.seg-solved { background: #1d4ed8; color: #ffffff; stroke: #1d4ed8; }
-/* In progress: dotted, so it is never taken for the colour of a person. */
-.seg-part { background: #eef3fb radial-gradient(#8fb0ea 1.2px, transparent 1.6px) 0 0 / 7px 7px; color: #173a8c; stroke: #bcd4fb; }
-.stat-key.seg-part { border: 1px solid #8fb0ea; }
 .seg-none { background: #e3e7ec; color: #46505c; stroke: #e3e7ec; }
 .stat-key.seg-none { border: 1px solid var(--border-strong); }
 .who-0 { background: #b5d4f4; color: #0c447c; stroke: #b5d4f4; }

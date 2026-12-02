@@ -454,8 +454,8 @@ def pagina_equip(equip, usuari, es_profe):
             for p in mostrats
         ]
         barres.append(_segment("who-staff", "Professorat i exmembres", propi["altres"], numero(propi["altres"])))
-        barres.append(_segment("seg-part", "En curs", propi["actiu"], numero(propi["actiu"])))
-        barres.append(_segment("seg-none", "Pendent", propi["pendent"], numero(propi["pendent"])))
+        resta = propi["actiu"] + propi["pendent"]
+        barres.append(_segment("seg-none", "Sense finalitzar", resta, numero(resta)))
         fet = propi["total"] - propi["actiu"] - propi["pendent"]
         files_moduls.append(
             {
