@@ -112,6 +112,13 @@
   {% if temps %}
     <section class="card stat-card">
       <h2>{% if per_sprints %}Feina finalitzada a cada sprint{% else %}Feina finalitzada cada setmana{% endif %}</h2>
+      {# Whose each colour of the columns is. #}
+      <ul class="stat-legend">
+        {% for persona in mostrats %}
+          <li><span class="stat-key {{ persona.classe }}" aria-hidden="true"></span>{{ persona.nom }}</li>
+        {% endfor %}
+        {% if altres %}<li><span class="stat-key who-staff" aria-hidden="true"></span>Professorat i exmembres</li>{% endif %}
+      </ul>
       <div class="week-chart">
         {% for columna in temps %}
           <div class="week-col{% if columna.actual %} actual{% endif %}" role="img" aria-label="{{ columna.resum }}" title="{{ columna.resum }}">
