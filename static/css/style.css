@@ -764,6 +764,10 @@ dialog.modal.fit[open] { height: min(760px, 90vh); }
   text-align: left; white-space: normal; font-weight: 400;
 }
 .matrix thead .group-head { z-index: 3; background: var(--strip); font-size: 0.8rem; font-weight: 600; color: var(--strip-text); }
+/* Every other row is a shade darker, to follow a team across its tasks. The
+   cell of the team has a background of its own (it stays in place), so it
+   takes the shade too. */
+.matrix tbody tr:nth-child(even) > * { background: #f5f7fa; }
 .matrix .group-head strong { display: block; color: var(--text); font-size: 0.9rem; }
 .matrix .group-head small { font-size: 0.78rem; }
 /* A team in the first column, in three lines: the buttons that open it at
