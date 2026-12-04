@@ -4,6 +4,7 @@ from django.db import connection
 from django.test import TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+from django.utils import timezone
 
 from . import estadistiques, insignies, kanban
 from .models import (
@@ -724,6 +725,21 @@ class RepartimentTests(BaseKanban):
         self.assertEqual(clau.weekday(), 0)
 
 
+    def test_cada_tasca_finalitzada_cau_tambe_al_seu_dia(self):
+        self.finalitza(self.specs[0], self.anna, self.biel)
+        self.finalitza(self.specs[1], self.biel, self.anna)
+        abans = timezone.now() - datetime.timedelta(days=3)
+        TascaEquip.objects.filter(spec=self.specs[1]).update(finalitzada_el=abans)
+        avui = timezone.localdate()
+        self.assertEqual(
+            self.resum()["dies"],
+            {
+                avui: {self.anna.pk: 4.0},
+                timezone.localtime(abans).date(): {self.biel.pk: 4.0},
+            },
+        )
+
+
 class EstadistiquesVistaTests(BaseKanban):
     def setUp(self):
         super().setUp()
@@ -799,6 +815,41 @@ class EstadistiquesVistaTests(BaseKanban):
         self.assertEqual(fila["percent"], 67)
         self.assertEqual([c["percent"] for c in fila["celles"]], [67, 67])
         self.assertEqual(fila["equilibri"]["text"], "Equilibrat")
+
+    def test_la_feina_finalitzada_tambe_es_veu_per_dies(self):
+        # Una tasca de fa tres dies: quatre columnes, d'aleshores fins avui.
+        abans = timezone.now() - datetime.timedelta(days=3)
+        TascaEquip.objects.filter(spec=self.specs[0]).update(finalitzada_el=abans)
+        self.entra(self.profe)
+        resposta = self.client.get(self.de_l_equip)
+        dies = resposta.context["dies"]
+        self.assertEqual(len(dies), 4)
+        self.assertEqual([round(dia["fet"]) for dia in dies], [4, 0, 0, 12])
+        self.assertEqual(dies[1]["resum"].split(": ")[1], "res finalitzat")
+        self.assertEqual(
+            [dia["cap_de_setmana"] for dia in dies],
+            [
+                (timezone.localtime(abans).date() + datetime.timedelta(days=n)).weekday() >= 5
+                for n in range(4)
+            ],
+        )
+        # El commutador, i el gràfic dels dies amagat fins que es tria.
+        self.assertContains(resposta, 'data-pas="dies"')
+        self.assertContains(resposta, 'class="week-chart days off"')
+
+    def test_els_dies_no_passen_de_quatre_setmanes(self):
+        abans = timezone.now() - datetime.timedelta(days=60)
+        TascaEquip.objects.filter(spec=self.specs[0]).update(finalitzada_el=abans)
+        self.entra(self.profe)
+        dies = self.client.get(self.de_l_equip).context["dies"]
+        self.assertEqual(len(dies), estadistiques.MAX_DIES)
+
+    def test_sense_res_finalitzat_no_hi_ha_commutador_de_dies(self):
+        TascaEquip.objects.all().delete()
+        self.entra(self.profe)
+        resposta = self.client.get(self.de_l_equip)
+        self.assertEqual(resposta.context["dies"], [])
+        self.assertNotContains(resposta, 'data-pas="dies"')
 
     def test_la_matriu_porta_les_dues_xifres_de_cada_equip(self):
         self.entra(self.profe)

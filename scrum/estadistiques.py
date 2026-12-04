@@ -24,6 +24,10 @@ ACTIUS = (kanban.EN_CURS, kanban.TEST, kanban.BLOQUEJAT)
 FORA = "fora"  # Finalitzada fora de les dates de qualsevol sprint.
 ALTRES = "altres"  # Professorat i exmembres, plegats, en un gràfic.
 MAX_SETMANES = 16
+MAX_DIES = 28  # Quatre setmanes: el que cap al gràfic.
+DIES = ("dilluns", "dimarts", "dimecres", "dijous", "divendres", "dissabte", "diumenge")
+DIES_CURT = ("dl.", "dt.", "dc.", "dj.", "dv.", "ds.", "dg.")
+MESOS = ("gen", "febr", "març", "abr", "maig", "juny", "jul", "ag", "set", "oct", "nov", "des")
 COLORS = 6  # Classes who-0 … who-5.
 ESTATS_REPARTIMENT = {"sota": "Per sota", "equilibrat": "Equilibrat", "sobre": "Per sobre"}
 
@@ -92,6 +96,7 @@ def resum(fets, equip_id, membres):
         for modul in fets.moduls
     }
     temps = {}
+    dies = {}
     feines = []  # Les finalitzades, per a les regles que les miren una a una.
     finalitzades = 0
 
@@ -133,12 +138,18 @@ def resum(fets, equip_id, membres):
                 modul["actiu"] += pes
 
         if tasca.estat == kanban.FINALITZAT and tasca.finalitzada_el:
-            columna = temps.setdefault(fets.quan(tasca.finalitzada_el), {})
-            if feina.de_membre:
-                for pk in feina.persones:
-                    columna[pk] = columna.get(pk, 0.0) + feina.part
-            else:
-                columna[ALTRES] = columna.get(ALTRES, 0.0) + pes
+            # Al seu sprint (o setmana) i al seu dia, que és el del rellotge
+            # del centre: una tasca tancada al vespre cau al dia que toca.
+            dia = timezone.localtime(tasca.finalitzada_el).date()
+            for columna in (
+                temps.setdefault(fets.quan(tasca.finalitzada_el), {}),
+                dies.setdefault(dia, {}),
+            ):
+                if feina.de_membre:
+                    for pk in feina.persones:
+                        columna[pk] = columna.get(pk, 0.0) + feina.part
+                else:
+                    columna[ALTRES] = columna.get(ALTRES, 0.0) + pes
 
     return {
         "total": sum(estat["pes"] for estat in estats.values()),
@@ -148,6 +159,7 @@ def resum(fets, equip_id, membres):
         "altres": altres,
         "moduls": moduls,
         "temps": temps,
+        "dies": dies,
         "feines": feines,
         "finalitzades": finalitzades,
         # La part igual no té sentit en un equip d'una sola persona.
@@ -287,6 +299,52 @@ def _columnes_temps(fets, dades, mostrats, valor_de, text):
             columna["nom"],
             text(columna["fet"]),
             ", {} planificat".format(columna["text_planificat"]) if columna["text_planificat"] else "",
+        )
+    return columnes
+
+
+def _columnes_dies(dades, mostrats, valor_de, text):
+    """Una columna per dia, del primer amb feina finalitzada fins avui (les
+    últimes quatre setmanes), també els dies en què no es va finalitzar res."""
+    dies = dades["dies"]
+    if not dies:
+        return []
+    avui = timezone.localdate()
+    dia = max(min(dies), avui - datetime.timedelta(days=MAX_DIES - 1))
+    columnes = []
+    while dia <= avui:
+        fet = dies.get(dia, {})
+        parts = [
+            _segment(persona["classe"], persona["nom"], valor_de(persona, fet), "")
+            for persona in mostrats
+        ]
+        parts.append(_segment("who-staff", "Professorat i exmembres", fet.get(ALTRES, 0.0), ""))
+        parts = [part for part in parts if part["valor"] > 0]
+        data = "{} {}".format(dia.day, MESOS[dia.month - 1])
+        columnes.append(
+            {
+                # A sota, el dia de la setmana; el diumenge hi porta la data,
+                # que situa tota la setmana.
+                "nom": data if dia.weekday() == 6 else DIES_CURT[dia.weekday()],
+                "datat": dia.weekday() == 6,
+                "cap_de_setmana": dia.weekday() >= 5,
+                "parts": parts,
+                "fet": sum(part["valor"] for part in parts),
+                "titol": "{} {}".format(DIES[dia.weekday()], data),
+            }
+        )
+        dia += datetime.timedelta(days=1)
+    escala = max([columna["fet"] for columna in columnes] + [0.0001])
+    for columna in columnes:
+        for part in columna["parts"]:
+            part["alt"] = round(part["valor"] * 100 / escala, 2)
+            # Una part massa baixa per al seu número no en porta.
+            part["text"] = numero(part["valor"]) if part["alt"] >= 12 else ""
+        columna["text_fet"] = numero(columna["fet"]) if columna["fet"] else ""
+        columna["resum"] = "{}: {}".format(
+            columna["titol"],
+            ", ".join("{} {}".format(part["nom"], text(part["valor"])) for part in columna["parts"])
+            or "res finalitzat",
         )
     return columnes
 
@@ -534,6 +592,7 @@ def pagina_equip(equip, usuari, es_profe):
         "repartiment": repartiment,
         "temps": _columnes_temps(fets, dades, mostrats, valor_de, text),
         "per_sprints": bool(fets.sprints),
+        "dies": _columnes_dies(dades, mostrats, valor_de, text),
         "moduls": files_moduls,
         "mostrats": mostrats,
         "acceptat": acceptat,
