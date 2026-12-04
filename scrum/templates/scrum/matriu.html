@@ -10,7 +10,7 @@
   <div class="titles">
     <p class="breadcrumb"><a href="{% url 'els_meus_projectes' %}">Els meus projectes</a> / {{ projecte.nom }}</p>
     <h1>Matriu de progrés</h1>
-    <p class="muted">L'estat de cada tasca al tauler de cada equip. Fes clic en un equip per obrir-ne el tauler, o en una casella per obrir-ne la tasca.</p>
+    <p class="muted">De cada equip, quanta feina ha finalitzat, com la té repartida i l'estat de cada tasca al seu tauler. Fes clic en una casella per obrir-ne la tasca.</p>
   </div>
   <div class="actions">
     <a class="btn" href="{% url 'estadistiques_projecte' projecte.id %}">{% icon "chart" %}Estadístiques</a>
@@ -33,6 +33,15 @@
       <thead>
         <tr>
           <th class="group-head" scope="col">Equip</th>
+          {# The two figures of a team. Their sign is what stays in view when the titles have scrolled out, as the tasks keep their number. #}
+          <th class="matrix-figure" scope="col" title="Feina finalitzada de l'equip">
+            <span class="col-title">Progrés</span>
+            <span class="col-num" aria-hidden="true">%</span>
+          </th>
+          <th class="matrix-figure" scope="col" title="Com es reparteix la feina dins de l'equip">
+            <span class="col-title">Repartiment</span>
+            <span class="col-num" aria-hidden="true">~</span>
+          </th>
           {% for spec in specs %}
             <th scope="col" title="{{ spec.ordre }}. {{ spec.nom }}">
               <span class="col-title">{{ spec.nom }}</span>
@@ -45,9 +54,26 @@
         {% for fila in files %}
           <tr>
             <th class="group-head" scope="row">
-              <a href="{% url 'tauler' fila.equip.id %}"><strong>{{ fila.equip.nom }}</strong></a>
-              <small>{{ fila.progres.comptes.finalitzat }} de {{ fila.progres.total }} finalitzades ({{ fila.progres.percent }}%)</small>
+              {# Three lines: the buttons at the right, the team and its people. #}
+              <div class="group-cell">
+                <span class="group-cell-actions">
+                  <a class="btn tiny" href="{% url 'tauler' fila.equip.id %}" aria-label="Tauler de {{ fila.equip.nom }}">Tauler</a>
+                  <a class="btn tiny" href="{% url 'estadistiques_equip' fila.equip.id %}" aria-label="Estadístiques de {{ fila.equip.nom }}">Stats</a>
+                </span>
+                <strong>{{ fila.equip.nom }}</strong>
+                <small class="muted">{{ fila.membres|default:"Sense membres" }}</small>
+              </div>
             </th>
+            <td class="matrix-figure" title="{{ fila.text }} finalitzades">
+              <svg class="progress-ring" viewBox="0 0 36 36" role="img" aria-label="{{ fila.percent }}%">
+                <circle class="progress-ring-track" cx="18" cy="18" r="{{ radi }}"/>
+                {% if fila.percent %}<circle class="progress-ring-done" cx="18" cy="18" r="{{ radi }}" transform="rotate(-90 18 18)" stroke-dasharray="{{ fila.anell }}"/>{% endif %}
+                <text class="progress-ring-text" x="18" y="18">{{ fila.percent }}</text>
+              </svg>
+            </td>
+            <td class="matrix-turned"{% if fila.equilibri.titol %} title="{{ fila.equilibri.titol }}"{% endif %}>
+              <span{% if fila.equilibri.classe %} class="share-state {{ fila.equilibri.classe }}"{% else %} class="muted"{% endif %}>{{ fila.equilibri.curt }}</span>
+            </td>
             {% for cella in fila.celles %}
               <td>
                 <a class="cell {{ cella.estat }}"

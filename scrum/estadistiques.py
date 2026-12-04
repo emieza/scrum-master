@@ -6,7 +6,7 @@ val cada tasca, i el que val una tasca finalitzada es reparteix entre qui hi
 ha treballat.
 
 Aquí hi ha dues parts: ``Fets`` i ``resum`` llegeixen i compten, i
-``pagina_equip`` / ``pagina_projecte`` ho deixen a punt per a les plantilles
+``pagina_equip`` / ``pagina_projecte`` / ``pagina_matriu`` ho deixen a punt per a les plantilles
 (textos, amplades i colors ja calculats), que només pinten.
 """
 
@@ -24,6 +24,10 @@ ACTIUS = (kanban.EN_CURS, kanban.TEST, kanban.BLOQUEJAT)
 FORA = "fora"  # Finalitzada fora de les dates de qualsevol sprint.
 ALTRES = "altres"  # Professorat i exmembres, plegats, en un gràfic.
 MAX_SETMANES = 16
+MAX_DIES = 28  # Quatre setmanes: el que cap al gràfic.
+DIES = ("dilluns", "dimarts", "dimecres", "dijous", "divendres", "dissabte", "diumenge")
+DIES_CURT = ("dl.", "dt.", "dc.", "dj.", "dv.", "ds.", "dg.")
+MESOS = ("gen", "febr", "març", "abr", "maig", "juny", "jul", "ag", "set", "oct", "nov", "des")
 COLORS = 6  # Classes who-0 … who-5.
 ESTATS_REPARTIMENT = {"sota": "Per sota", "equilibrat": "Equilibrat", "sobre": "Per sobre"}
 
@@ -92,6 +96,7 @@ def resum(fets, equip_id, membres):
         for modul in fets.moduls
     }
     temps = {}
+    dies = {}
     feines = []  # Les finalitzades, per a les regles que les miren una a una.
     finalitzades = 0
 
@@ -133,12 +138,18 @@ def resum(fets, equip_id, membres):
                 modul["actiu"] += pes
 
         if tasca.estat == kanban.FINALITZAT and tasca.finalitzada_el:
-            columna = temps.setdefault(fets.quan(tasca.finalitzada_el), {})
-            if feina.de_membre:
-                for pk in feina.persones:
-                    columna[pk] = columna.get(pk, 0.0) + feina.part
-            else:
-                columna[ALTRES] = columna.get(ALTRES, 0.0) + pes
+            # Al seu sprint (o setmana) i al seu dia, que és el del rellotge
+            # del centre: una tasca tancada al vespre cau al dia que toca.
+            dia = timezone.localtime(tasca.finalitzada_el).date()
+            for columna in (
+                temps.setdefault(fets.quan(tasca.finalitzada_el), {}),
+                dies.setdefault(dia, {}),
+            ):
+                if feina.de_membre:
+                    for pk in feina.persones:
+                        columna[pk] = columna.get(pk, 0.0) + feina.part
+                else:
+                    columna[ALTRES] = columna.get(ALTRES, 0.0) + pes
 
     return {
         "total": sum(estat["pes"] for estat in estats.values()),
@@ -148,6 +159,7 @@ def resum(fets, equip_id, membres):
         "altres": altres,
         "moduls": moduls,
         "temps": temps,
+        "dies": dies,
         "feines": feines,
         "finalitzades": finalitzades,
         # La part igual no té sentit en un equip d'una sola persona.
@@ -287,6 +299,52 @@ def _columnes_temps(fets, dades, mostrats, valor_de, text):
             columna["nom"],
             text(columna["fet"]),
             ", {} planificat".format(columna["text_planificat"]) if columna["text_planificat"] else "",
+        )
+    return columnes
+
+
+def _columnes_dies(dades, mostrats, valor_de, text):
+    """Una columna per dia, del primer amb feina finalitzada fins avui (les
+    últimes quatre setmanes), també els dies en què no es va finalitzar res."""
+    dies = dades["dies"]
+    if not dies:
+        return []
+    avui = timezone.localdate()
+    dia = max(min(dies), avui - datetime.timedelta(days=MAX_DIES - 1))
+    columnes = []
+    while dia <= avui:
+        fet = dies.get(dia, {})
+        parts = [
+            _segment(persona["classe"], persona["nom"], valor_de(persona, fet), "")
+            for persona in mostrats
+        ]
+        parts.append(_segment("who-staff", "Professorat i exmembres", fet.get(ALTRES, 0.0), ""))
+        parts = [part for part in parts if part["valor"] > 0]
+        data = "{} {}".format(dia.day, MESOS[dia.month - 1])
+        columnes.append(
+            {
+                # A sota, el dia de la setmana; el diumenge hi porta la data,
+                # que situa tota la setmana.
+                "nom": data if dia.weekday() == 6 else DIES_CURT[dia.weekday()],
+                "datat": dia.weekday() == 6,
+                "cap_de_setmana": dia.weekday() >= 5,
+                "parts": parts,
+                "fet": sum(part["valor"] for part in parts),
+                "titol": "{} {}".format(DIES[dia.weekday()], data),
+            }
+        )
+        dia += datetime.timedelta(days=1)
+    escala = max([columna["fet"] for columna in columnes] + [0.0001])
+    for columna in columnes:
+        for part in columna["parts"]:
+            part["alt"] = round(part["valor"] * 100 / escala, 2)
+            # Una part massa baixa per al seu número no en porta.
+            part["text"] = numero(part["valor"]) if part["alt"] >= 12 else ""
+        columna["text_fet"] = numero(columna["fet"]) if columna["fet"] else ""
+        columna["resum"] = "{}: {}".format(
+            columna["titol"],
+            ", ".join("{} {}".format(part["nom"], text(part["valor"])) for part in columna["parts"])
+            or "res finalitzat",
         )
     return columnes
 
@@ -534,12 +592,45 @@ def pagina_equip(equip, usuari, es_profe):
         "repartiment": repartiment,
         "temps": _columnes_temps(fets, dades, mostrats, valor_de, text),
         "per_sprints": bool(fets.sprints),
+        "dies": _columnes_dies(dades, mostrats, valor_de, text),
         "moduls": files_moduls,
         "mostrats": mostrats,
         "acceptat": acceptat,
         "persones": persones,
         "total_text": text(total),
         "altres": altres > 0,
+    }
+
+
+def xifres(fets, dades):
+    """Un equip en dues xifres: quina part de la feina ha finalitzat i com la
+    té repartida. Són les de la pàgina del projecte i les de la matriu."""
+    finalitzat = dades["estats"][kanban.FINALITZAT]["pes"]
+    fora = fora_del_marge(dades)
+    if dades["igual"] is None:
+        equilibri = {"classe": "", "text": "–", "curt": "–", "titol": "Equip d'una sola persona"}
+    elif fora is None:
+        equilibri = {
+            "classe": "",
+            "text": "Aviat",
+            "curt": "Aviat",
+            "titol": "Cal, de mitjana, una tasca finalitzada per persona",
+        }
+    elif fora == 0:
+        equilibri = {"classe": "equilibrat", "text": "Equilibrat", "curt": "Equilibrat", "titol": ""}
+    else:
+        equilibri = {
+            "classe": "sota",
+            "text": "{} fora del marge".format(fora),
+            "curt": "{} fora".format(fora),
+            "titol": "{} fora del marge".format(
+                "1 persona" if fora == 1 else "{} persones".format(fora)
+            ),
+        }
+    return {
+        "percent": _percent(finalitzat, dades["total"]),
+        "text": "{} de {}".format(fets.pesos.text(finalitzat), fets.pesos.text(dades["total"])),
+        "equilibri": equilibri,
     }
 
 
@@ -550,20 +641,6 @@ def pagina_projecte(projecte):
     for equip in projecte.equips.order_by("nom", "id").prefetch_related("membres"):
         membres = sorted(equip.membres.all(), key=lambda m: (_nom(m).lower(), m.pk))
         dades = resum(fets, equip.pk, membres)
-        finalitzat = dades["estats"][kanban.FINALITZAT]["pes"]
-        fora = fora_del_marge(dades)
-        if dades["igual"] is None:
-            equilibri = {"classe": "", "text": "–", "titol": "Equip d'una sola persona"}
-        elif fora is None:
-            equilibri = {
-                "classe": "",
-                "text": "Aviat",
-                "titol": "Cal, de mitjana, una tasca finalitzada per persona",
-            }
-        elif fora == 0:
-            equilibri = {"classe": "equilibrat", "text": "Equilibrat", "titol": ""}
-        else:
-            equilibri = {"classe": "sota", "text": "{} fora del marge".format(fora), "titol": ""}
         celles = []
         for modul in fets.moduls:
             propi = dades["moduls"][modul["id"]]
@@ -584,9 +661,7 @@ def pagina_projecte(projecte):
             {
                 "equip": equip,
                 "membres": ", ".join(_nom(m) for m in membres),
-                "percent": _percent(finalitzat, dades["total"]),
-                "text": "{} de {}".format(fets.pesos.text(finalitzat), fets.pesos.text(dades["total"])),
-                "equilibri": equilibri,
+                **xifres(fets, dades),
                 "celles": celles,
             }
         )
@@ -596,3 +671,34 @@ def pagina_projecte(projecte):
         "en_hores": fets.pesos.en_hores,
         "buit": not fets.specs,
     }
+
+
+# L'anell de la matriu: un cercle de radi 14 dins d'un quadre de 36.
+RADI_ANELL = 14
+
+
+def pagina_matriu(projecte):
+    """Context de la matriu de progrés: de cada equip, les seves dues xifres
+    i l'estat de cada tasca. El traç de l'anell ja ve calculat."""
+    fets = Fets(projecte)
+    volta = 2 * math.pi * RADI_ANELL
+    files = []
+    for equip in projecte.equips.order_by("nom", "id").prefetch_related("membres"):
+        membres = sorted(equip.membres.all(), key=lambda m: (_nom(m).lower(), m.pk))
+        dades = xifres(fets, resum(fets, equip.pk, membres))
+        seves = fets.per_equip.get(equip.pk, {})
+        celles = []
+        for spec in fets.specs:
+            estat = seves[spec.id].estat if spec.id in seves else kanban.PENDENT
+            celles.append({"spec": spec, "estat": estat, "nom_estat": kanban.NOMS_ESTAT[estat]})
+        files.append(
+            {
+                "equip": equip,
+                "membres": ", ".join(_nom(m) for m in membres),
+                # Com a text, perquè la plantilla no hi posi una coma decimal.
+                "anell": "{:.2f} {:.2f}".format(dades["percent"] * volta / 100, volta),
+                "celles": celles,
+                **dades,
+            }
+        )
+    return {"specs": fets.specs, "files": files, "radi": RADI_ANELL}

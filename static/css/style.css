@@ -764,10 +764,28 @@ dialog.modal.fit[open] { height: min(760px, 90vh); }
   text-align: left; white-space: normal; font-weight: 400;
 }
 .matrix thead .group-head { z-index: 3; background: var(--strip); font-size: 0.8rem; font-weight: 600; color: var(--strip-text); }
+/* Every other row is a shade darker, to follow a team across its tasks. The
+   cell of the team has a background of its own (it stays in place), so it
+   takes the shade too. */
+.matrix tbody tr:nth-child(even) > * { background: #f5f7fa; }
 .matrix .group-head strong { display: block; color: var(--text); font-size: 0.9rem; }
-.matrix .group-head a { text-decoration: none; }
-.matrix .group-head a:hover strong { text-decoration: underline; }
 .matrix .group-head small { font-size: 0.78rem; }
+/* A team in the first column, in three lines: the buttons that open it at
+   the right, its name, and its people. */
+.matrix .group-cell { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; }
+.group-cell-actions { display: flex; justify-content: flex-end; gap: 6px; }
+.btn.tiny { padding: 1px 8px; min-height: 22px; font-size: 0.75rem; border-radius: 6px; }
+/* The two figures of a team, between its name and its tasks, as narrow as a
+   task: the progress is a ring that fills up, the size of a task's cell, and
+   how the work is shared out is turned a quarter like the titles (it reads
+   from the bottom up). */
+.matrix td.matrix-figure, .matrix td.matrix-turned { padding: 4px 2px; text-align: center; }
+.progress-ring { display: block; width: 36px; height: 36px; margin: 0 auto; }
+.progress-ring-track { fill: none; stroke: #e3e7ec; stroke-width: 4; }
+.progress-ring-done { fill: none; stroke: #1d4ed8; stroke-width: 4; stroke-linecap: round; }
+.progress-ring-text { font-size: 11px; font-weight: 600; text-anchor: middle; dominant-baseline: central; fill: var(--text); font-variant-numeric: tabular-nums; }
+.matrix td.matrix-turned > span { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; font-size: 0.78rem; }
+.matrix td.matrix-turned .share-state { padding: 7px 1px; }
 .cell {
   display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; margin: 0 auto;
   border-radius: 6px; color: #fff;
@@ -968,7 +986,9 @@ a.cell:hover { filter: brightness(0.92); }
 .share-state.sota, .share-state.sobre { background: var(--bloquejat-bg); color: var(--bloquejat); }
 
 /* Tasks finished per week: a column per week, split by who finished them. */
-.week-chart { display: flex; align-items: flex-end; gap: 6px; overflow-x: auto; padding-top: 4px; }
+/* The columns sit in the middle of the card ("safe": when there are too many
+   to fit they start at the left, so none is cut off). */
+.week-chart { display: flex; align-items: flex-end; justify-content: safe center; gap: 6px; overflow-x: auto; padding-top: 4px; }
 .week-col { flex: 1 0 34px; max-width: 64px; display: flex; flex-direction: column; align-items: stretch; }
 /* The total of a column, clear of the first person below it. */
 .week-total { height: 18px; margin-bottom: 8px; text-align: center; font-size: 0.78rem; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -1013,6 +1033,31 @@ a.cell:hover { filter: brightness(0.92); }
 .week-col { flex-basis: 96px; max-width: 150px; }
 .week-chart { align-items: flex-start; gap: 10px; }
 .week-label { white-space: normal; overflow-wrap: anywhere; }
+/* The head of a card with something to choose at its right. */
+.stat-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.stat-card-head h2 { margin: 0; }
+.step-switch { display: flex; gap: 0; }
+.step-switch .btn { border-radius: 0; margin-left: -1px; }
+.step-switch .btn:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+.step-switch .btn:last-child { border-radius: 0 6px 6px 0; }
+.step-switch .btn[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast); position: relative; }
+/* The chart by sprint and the chart by day take the same place: the card is
+   as tall one way as the other, and one fades out as the other comes in. */
+.time-charts, .time-notes { display: grid; }
+.time-charts > *, .time-notes > * { grid-area: 1 / 1; min-width: 0; transition: opacity 0.16s ease, visibility 0.16s; }
+.time-charts > .off, .time-notes > .off { opacity: 0; visibility: hidden; }
+/* By day the columns are thin, the weekend is a shade lighter and, under each
+   column, its day hangs turned from the middle, down to the left. */
+.week-chart.days { align-items: flex-end; gap: 3px; }
+.week-chart.days .week-col { flex: 1 0 16px; max-width: 30px; }
+.week-chart.days .week-total { font-size: 0.68rem; }
+.week-chart.days .week-part { font-size: 0.64rem; letter-spacing: -0.02em; }
+.week-chart.days .week-label { position: relative; height: 46px; overflow: visible; white-space: nowrap; }
+.week-label .turned { position: absolute; top: 2px; right: 50%; transform-origin: top right; transform: rotate(-45deg); white-space: nowrap; font-size: 0.68rem; }
+.week-label .turned.dated { color: var(--text); font-weight: 600; }
+.week-col.weekend .week-stack { background: #f6f7f9; }
+.stat-key.weekend { background: #f6f7f9; border: 1px solid var(--border-strong); }
+.stat-legend li[hidden] { display: none; }
 .stat-student-head h2 { margin: 0 0 10px; font-size: 1.05rem; display: flex; align-items: center; gap: 8px; }
 .stat-card h3 { margin: 0 0 8px; font-size: 0.95rem; }
 .stat-note { margin: 10px 0 0; font-size: 0.85rem; }
