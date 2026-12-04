@@ -6,7 +6,7 @@ val cada tasca, i el que val una tasca finalitzada es reparteix entre qui hi
 ha treballat.
 
 Aquí hi ha dues parts: ``Fets`` i ``resum`` llegeixen i compten, i
-``pagina_equip`` / ``pagina_projecte`` ho deixen a punt per a les plantilles
+``pagina_equip`` / ``pagina_projecte`` / ``pagina_matriu`` ho deixen a punt per a les plantilles
 (textos, amplades i colors ja calculats), que només pinten.
 """
 
@@ -543,6 +543,38 @@ def pagina_equip(equip, usuari, es_profe):
     }
 
 
+def xifres(fets, dades):
+    """Un equip en dues xifres: quina part de la feina ha finalitzat i com la
+    té repartida. Són les de la pàgina del projecte i les de la matriu."""
+    finalitzat = dades["estats"][kanban.FINALITZAT]["pes"]
+    fora = fora_del_marge(dades)
+    if dades["igual"] is None:
+        equilibri = {"classe": "", "text": "–", "curt": "–", "titol": "Equip d'una sola persona"}
+    elif fora is None:
+        equilibri = {
+            "classe": "",
+            "text": "Aviat",
+            "curt": "Aviat",
+            "titol": "Cal, de mitjana, una tasca finalitzada per persona",
+        }
+    elif fora == 0:
+        equilibri = {"classe": "equilibrat", "text": "Equilibrat", "curt": "Equilibrat", "titol": ""}
+    else:
+        equilibri = {
+            "classe": "sota",
+            "text": "{} fora del marge".format(fora),
+            "curt": "{} fora".format(fora),
+            "titol": "{} fora del marge".format(
+                "1 persona" if fora == 1 else "{} persones".format(fora)
+            ),
+        }
+    return {
+        "percent": _percent(finalitzat, dades["total"]),
+        "text": "{} de {}".format(fets.pesos.text(finalitzat), fets.pesos.text(dades["total"])),
+        "equilibri": equilibri,
+    }
+
+
 def pagina_projecte(projecte):
     """Context de la pàgina del projecte: cada equip, en total i per mòdul."""
     fets = Fets(projecte)
@@ -550,20 +582,6 @@ def pagina_projecte(projecte):
     for equip in projecte.equips.order_by("nom", "id").prefetch_related("membres"):
         membres = sorted(equip.membres.all(), key=lambda m: (_nom(m).lower(), m.pk))
         dades = resum(fets, equip.pk, membres)
-        finalitzat = dades["estats"][kanban.FINALITZAT]["pes"]
-        fora = fora_del_marge(dades)
-        if dades["igual"] is None:
-            equilibri = {"classe": "", "text": "–", "titol": "Equip d'una sola persona"}
-        elif fora is None:
-            equilibri = {
-                "classe": "",
-                "text": "Aviat",
-                "titol": "Cal, de mitjana, una tasca finalitzada per persona",
-            }
-        elif fora == 0:
-            equilibri = {"classe": "equilibrat", "text": "Equilibrat", "titol": ""}
-        else:
-            equilibri = {"classe": "sota", "text": "{} fora del marge".format(fora), "titol": ""}
         celles = []
         for modul in fets.moduls:
             propi = dades["moduls"][modul["id"]]
@@ -584,9 +602,7 @@ def pagina_projecte(projecte):
             {
                 "equip": equip,
                 "membres": ", ".join(_nom(m) for m in membres),
-                "percent": _percent(finalitzat, dades["total"]),
-                "text": "{} de {}".format(fets.pesos.text(finalitzat), fets.pesos.text(dades["total"])),
-                "equilibri": equilibri,
+                **xifres(fets, dades),
                 "celles": celles,
             }
         )
@@ -596,3 +612,34 @@ def pagina_projecte(projecte):
         "en_hores": fets.pesos.en_hores,
         "buit": not fets.specs,
     }
+
+
+# L'anell de la matriu: un cercle de radi 14 dins d'un quadre de 36.
+RADI_ANELL = 14
+
+
+def pagina_matriu(projecte):
+    """Context de la matriu de progrés: de cada equip, les seves dues xifres
+    i l'estat de cada tasca. El traç de l'anell ja ve calculat."""
+    fets = Fets(projecte)
+    volta = 2 * math.pi * RADI_ANELL
+    files = []
+    for equip in projecte.equips.order_by("nom", "id").prefetch_related("membres"):
+        membres = sorted(equip.membres.all(), key=lambda m: (_nom(m).lower(), m.pk))
+        dades = xifres(fets, resum(fets, equip.pk, membres))
+        seves = fets.per_equip.get(equip.pk, {})
+        celles = []
+        for spec in fets.specs:
+            estat = seves[spec.id].estat if spec.id in seves else kanban.PENDENT
+            celles.append({"spec": spec, "estat": estat, "nom_estat": kanban.NOMS_ESTAT[estat]})
+        files.append(
+            {
+                "equip": equip,
+                "membres": ", ".join(_nom(m) for m in membres),
+                # Com a text, perquè la plantilla no hi posi una coma decimal.
+                "anell": "{:.2f} {:.2f}".format(dades["percent"] * volta / 100, volta),
+                "celles": celles,
+                **dades,
+            }
+        )
+    return {"specs": fets.specs, "files": files, "radi": RADI_ANELL}

@@ -287,45 +287,16 @@ def insignies_projecte(request, projecte_id):
 
 @login_required
 def matriu_projecte(request, projecte_id):
-    """Estat de cada tasca a cada equip, en una sola taula."""
+    """De cada equip, quant ha finalitzat, com ho té repartit i l'estat de cada tasca."""
     projecte = get_object_or_404(Projecte, pk=projecte_id)
     if not kanban.pot_gestionar(request.user, projecte):
         raise Http404
-    specs = list(projecte.specs.order_by("ordre", "id"))
-    # L'estat de totes les tasques del projecte en una sola lectura.
-    per_equip = {}
-    for equip_id, spec_id, estat in TascaEquip.objects.filter(
-        equip__projecte=projecte, spec__projecte=projecte
-    ).values_list("equip_id", "spec_id", "estat"):
-        per_equip.setdefault(equip_id, {})[spec_id] = estat
-
-    files = []
-    for equip in projecte.equips.order_by("nom", "id"):
-        estats = per_equip.get(equip.pk, {})
-        files.append(
-            {
-                "equip": equip,
-                "progres": kanban.progres(equip, len(specs), list(estats.values())),
-                "celles": [
-                    {
-                        "spec": spec,
-                        "estat": estats.get(spec.id, kanban.PENDENT),
-                        "nom_estat": kanban.NOMS_ESTAT[estats.get(spec.id, kanban.PENDENT)],
-                    }
-                    for spec in specs
-                ],
-            }
-        )
-    return render(
-        request,
-        "scrum/matriu.html",
-        {
-            "projecte": projecte,
-            "specs": specs,
-            "files": files,
-            "llegenda": [(estat, kanban.NOMS_ESTAT[estat]) for estat in kanban.ESTATS],
-        },
+    context = estadistiques.pagina_matriu(projecte)
+    context.update(
+        projecte=projecte,
+        llegenda=[(estat, kanban.NOMS_ESTAT[estat]) for estat in kanban.ESTATS],
     )
+    return render(request, "scrum/matriu.html", context)
 
 
 @login_required

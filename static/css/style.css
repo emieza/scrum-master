@@ -765,9 +765,23 @@ dialog.modal.fit[open] { height: min(760px, 90vh); }
 }
 .matrix thead .group-head { z-index: 3; background: var(--strip); font-size: 0.8rem; font-weight: 600; color: var(--strip-text); }
 .matrix .group-head strong { display: block; color: var(--text); font-size: 0.9rem; }
-.matrix .group-head a { text-decoration: none; }
-.matrix .group-head a:hover strong { text-decoration: underline; }
 .matrix .group-head small { font-size: 0.78rem; }
+/* A team in the first column, in three lines: the buttons that open it at
+   the right, its name, and its people. */
+.matrix .group-cell { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; }
+.group-cell-actions { display: flex; justify-content: flex-end; gap: 6px; }
+.btn.tiny { padding: 1px 8px; min-height: 22px; font-size: 0.75rem; border-radius: 6px; }
+/* The two figures of a team, between its name and its tasks, as narrow as a
+   task: the progress is a ring that fills up, the size of a task's cell, and
+   how the work is shared out is turned a quarter like the titles (it reads
+   from the bottom up). */
+.matrix td.matrix-figure, .matrix td.matrix-turned { padding: 4px 2px; text-align: center; }
+.progress-ring { display: block; width: 36px; height: 36px; margin: 0 auto; }
+.progress-ring-track { fill: none; stroke: #e3e7ec; stroke-width: 4; }
+.progress-ring-done { fill: none; stroke: #1d4ed8; stroke-width: 4; stroke-linecap: round; }
+.progress-ring-text { font-size: 11px; font-weight: 600; text-anchor: middle; dominant-baseline: central; fill: var(--text); font-variant-numeric: tabular-nums; }
+.matrix td.matrix-turned > span { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; font-size: 0.78rem; }
+.matrix td.matrix-turned .share-state { padding: 7px 1px; }
 .cell {
   display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; margin: 0 auto;
   border-radius: 6px; color: #fff;

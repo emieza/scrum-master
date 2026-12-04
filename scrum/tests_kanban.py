@@ -800,6 +800,47 @@ class EstadistiquesVistaTests(BaseKanban):
         self.assertEqual([c["percent"] for c in fila["celles"]], [67, 67])
         self.assertEqual(fila["equilibri"]["text"], "Equilibrat")
 
+    def test_la_matriu_porta_les_dues_xifres_de_cada_equip(self):
+        self.entra(self.profe)
+        resposta = self.client.get(reverse("matriu_projecte", args=[self.projecte.id]))
+        (fila,) = resposta.context["files"]
+        # Les mateixes que a la pàgina d'estadístiques del projecte.
+        del_projecte = self.client.get(self.del_projecte).context["files"][0]
+        self.assertEqual(fila["percent"], del_projecte["percent"])
+        self.assertEqual(fila["equilibri"], del_projecte["equilibri"])
+        self.assertEqual(fila["percent"], 67)
+        self.assertEqual(fila["equilibri"]["curt"], "Equilibrat")
+        # L'anell: el 67% de la volta d'un cercle de radi 14.
+        self.assertContains(resposta, 'stroke-dasharray="58.94 87.96"')
+        self.assertContains(resposta, "16 h de 24 h finalitzades")
+        # Cada equip té els botons del seu tauler i de les seves estadístiques.
+        self.assertContains(resposta, 'href="{}"'.format(self.de_l_equip))
+        self.assertContains(resposta, 'href="{}"'.format(self.url("tauler")))
+        self.assertContains(resposta, "Anna Prova, Biel Prova, Carla Prova")
+
+    def test_el_progres_de_la_matriu_compta_les_hores(self):
+        # Quatre de sis tasques, però la meitat de les hores.
+        Spec.objects.filter(pk=self.specs[4].pk).update(hores_estimades=12)
+        self.entra(self.profe)
+        resposta = self.client.get(reverse("matriu_projecte", args=[self.projecte.id]))
+        (fila,) = resposta.context["files"]
+        self.assertEqual(fila["percent"], 50)
+        self.assertEqual(fila["text"], "16 h de 32 h")
+
+    def test_la_matriu_d_un_equip_que_no_es_pot_valorar(self):
+        self.entra(self.profe)
+        matriu = reverse("matriu_projecte", args=[self.projecte.id])
+        self.equip.membres.set([self.anna])
+        (fila,) = self.client.get(matriu).context["files"]
+        self.assertEqual(fila["equilibri"]["curt"], "–")
+        # Sense res finalitzat l'anell no té traç i el repartiment encara no es pot dir.
+        nou = Equip.objects.create(nom="Equip Beta", projecte=self.projecte)
+        nou.membres.set([self.biel, self.carla])
+        resposta = self.client.get(matriu)
+        fila = resposta.context["files"][1]
+        self.assertEqual((fila["percent"], fila["equilibri"]["curt"]), (0, "Aviat"))
+        self.assertContains(resposta, "progress-ring-done", count=1)
+
     def test_equip_d_una_persona_i_projecte_sense_specs(self):
         self.equip.membres.set([self.anna])
         self.entra(self.anna)
