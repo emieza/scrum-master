@@ -190,12 +190,13 @@
   <section class="card stat-card">
     <h2>Per mòdul professional</h2>
     <p class="muted">Una spec de dos mòduls compta a tots dos.</p>
+    {# What is not a person goes first: the legend is set to the right, so the names are where they are in the card above. #}
     <ul class="stat-legend">
+      <li><span class="stat-key seg-none" aria-hidden="true"></span>Sense finalitzar</li>
       {% for persona in mostrats %}
         <li><span class="stat-key {{ persona.classe }}" aria-hidden="true"></span>{{ persona.nom }}</li>
       {% endfor %}
       {% if altres %}<li><span class="stat-key who-staff" aria-hidden="true"></span>Professorat i exmembres</li>{% endif %}
-      <li><span class="stat-key seg-none" aria-hidden="true"></span>Sense finalitzar</li>
     </ul>
     {% for fila in moduls %}
       <div class="stat-row">
