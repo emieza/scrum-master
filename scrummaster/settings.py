@@ -144,6 +144,7 @@ if google_app:
     SOCIALACCOUNT_PROVIDERS["google"] = {
         "APP": google_app,
         "SCOPE": ["profile", "email"],
+        "VERIFIED_EMAIL": True,
     }
 
 microsoft_app = _oauth_app("MICROSOFT")
