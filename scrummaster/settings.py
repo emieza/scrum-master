@@ -22,6 +22,14 @@ env = environ.Env(
     GITHUB_OAUTH_CLIENT_ID=(str, ""),
     GITHUB_OAUTH_CLIENT_SECRET=(str, ""),
     KANBAN_POLL_SECONDS=(int, 60),
+    EMAIL_HOST=(str, "localhost"),
+    EMAIL_PORT=(int, 25),
+    EMAIL_HOST_USER=(str, ""),
+    EMAIL_HOST_PASSWORD=(str, ""),
+    EMAIL_USE_TLS=(bool, False),
+    EMAIL_USE_SSL=(bool, False),
+    EMAIL_TIMEOUT=(int, 10),
+    DEFAULT_FROM_EMAIL=(str, "webmaster@localhost"),
 )
 environ.Env.read_env(BASE_DIR / ".env")
 
@@ -215,6 +223,19 @@ MEDIA_ROOT = BASE_DIR / "media"
 # Every how many seconds an open Kanban board asks the server whether
 # something changed. 0 switches the automatic refresh off.
 KANBAN_POLL_SECONDS = max(0, env("KANBAN_POLL_SECONDS"))
+
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_HOST = env("EMAIL_HOST")
+EMAIL_PORT = env("EMAIL_PORT")
+EMAIL_HOST_USER = env("EMAIL_HOST_USER")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD")
+EMAIL_USE_TLS = env("EMAIL_USE_TLS")
+EMAIL_USE_SSL = env("EMAIL_USE_SSL")
+EMAIL_TIMEOUT = env("EMAIL_TIMEOUT")
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL")
+
+if EMAIL_USE_TLS and EMAIL_USE_SSL:
+    raise ValueError("EMAIL_USE_TLS i EMAIL_USE_SSL no poden ser certs alhora.")
 
 SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=not DEBUG)
 SECURE_HSTS_SECONDS = env.int(
