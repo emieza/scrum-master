@@ -40,18 +40,27 @@
 
     <div class="field">
       <label for="centre-cerca">Centre educatiu</label>
-      <input class="input" type="text" id="centre-cerca" autocomplete="off" value="{{ dades.centre_nom }}" aria-describedby="centre-ajuda">
+      <input class="input" type="text" id="centre-cerca" autocomplete="off" value="{{ dades.centre_nom }}" aria-describedby="centre-ajuda"{% if dades.centre and not pot_gestionar_centres %} readonly{% endif %}>
       <input type="hidden" name="centre" id="centre" value="{{ dades.centre }}">
-      <p id="centre-ajuda" class="hint">Cerca el centre pel nom o la població i selecciona'l de la llista.</p>
+      <p id="centre-ajuda" class="hint">
+        {% if dades.centre and not pot_gestionar_centres %}
+          Per canviar de centre, contacta amb l'administració.
+        {% else %}
+          Cerca el centre pel nom o la població i selecciona'l de la llista.
+        {% endif %}
+      </p>
     </div>
     <ul id="centre-resultats" class="suggestion-list" hidden></ul>
 
-    <button type="button" id="toggle-nou-centre" class="btn ghost"
-            aria-controls="nou-centre-panel" aria-expanded="{% if dades.crea_centre %}true{% else %}false{% endif %}">
-      {% icon "plus" %}Crea un nou centre educatiu
-    </button>
+    {% if pot_gestionar_centres %}
+      <button type="button" id="toggle-nou-centre" class="btn ghost"
+              aria-controls="nou-centre-panel" aria-expanded="{% if dades.crea_centre %}true{% else %}false{% endif %}">
+        {% icon "plus" %}Crea un nou centre educatiu
+      </button>
+    {% endif %}
   </div>
 
+  {% if pot_gestionar_centres %}
   <div id="nou-centre-panel" class="card" {% if not dades.crea_centre %}hidden{% endif %}>
     <h2 class="card-title">Nou centre educatiu</h2>
     <p class="muted">
@@ -126,6 +135,7 @@
       {% endfor %}
     </div>
   </div>
+  {% endif %}
 
   <p class="btn-row" style="margin-top: 16px;">
     <button class="btn primary" type="submit">{% icon "save" %}Guarda els canvis</button>
@@ -134,7 +144,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<script>
+<script nonce="{{ request.csp_nonce }}">
   (function () {
     var input = document.getElementById("centre-cerca");
     if (!input) {
@@ -144,6 +154,7 @@
     var hidden = document.getElementById("centre");
     var resultats = document.getElementById("centre-resultats");
     var panel = document.getElementById("nou-centre-panel");
+    var potCrear = {{ pot_gestionar_centres|yesno:"true,false" }};
     var toggle = document.getElementById("toggle-nou-centre");
     var nomNou = document.getElementById("nou_centre_nom");
     var temporitzador = null;
@@ -163,6 +174,9 @@
     }
 
     function obreNouCentre(nom) {
+      if (!panel) {
+        return;
+      }
       panel.hidden = false;
       if (nom && nomNou && !nomNou.value) {
         nomNou.value = nom;
@@ -184,12 +198,14 @@
         });
       });
 
-      afegeixItem("＋ Crea un nou centre educatiu", function () {
-        obreNouCentre(terme);
-        netejaResultats();
-        input.value = "";
-        hidden.value = "";
-      }, "create");
+      if (potCrear) {
+        afegeixItem("＋ Crea un nou centre educatiu", function () {
+          obreNouCentre(terme);
+          netejaResultats();
+          input.value = "";
+          hidden.value = "";
+        }, "create");
+      }
 
       resultats.hidden = false;
     }
@@ -226,6 +242,9 @@
     }
 
     input.addEventListener("input", function () {
+      if (input.readOnly) {
+        return;
+      }
       hidden.value = "";
       var terme = input.value.trim();
       clearTimeout(temporitzador);
@@ -243,6 +262,9 @@
     });
 
     var cicleInput = document.getElementById("cicle-cerca");
+    if (!cicleInput) {
+      return;
+    }
     var cicleResultats = document.getElementById("cicle-resultats");
     var ciclesSeleccionats = document.getElementById("cicles-seleccionats");
     var cicleTemporitzador = null;

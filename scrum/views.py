@@ -1,5 +1,6 @@
 import datetime
 import io
+import math
 import re
 
 from django.contrib import messages
@@ -21,6 +22,7 @@ from odf.text import P
 
 from . import kanban
 from .forms import ProjecteDescripcioForm, SpecDescripcioForm
+from .ratelimit import esta_limitada
 from .models import (
     Centre,
     Cicle,
@@ -182,11 +184,17 @@ def index(request):
             | Q(cicle__codi__icontains=filtre_general)
         )
 
-    projectes = list(projectes.prefetch_related("sprints").order_by("-inici"))
+    projectes = list(
+        projectes.prefetch_related("sprints", "admins").order_by("-inici")
+    )
     noms_existents = _noms_projectes_existents()
     for projecte in projectes:
         projecte.nom_clon = _nom_clon_per_defecte(
             projecte.nom, noms_existents
+        )
+        projecte.pot_clonar = request.user.is_authenticated and (
+            request.user.is_superuser
+            or request.user in projecte.admins.all()
         )
 
     filtres = {
@@ -208,6 +216,15 @@ def index(request):
 @require_POST
 def clona_projecte(request, id):
     projecte = get_object_or_404(Projecte, pk=id)
+    if not request.user.is_superuser and not projecte.admins.filter(
+        pk=request.user.pk
+    ).exists():
+        raise Http404
+    if esta_limitada(request, "clona-projecte", 10, 3600):
+        messages.error(
+            request, "Has fet massa clonacions. Torna-ho a provar més tard."
+        )
+        return redirect("projectes")
     nom = request.POST.get("nom", "").strip()
     errors = []
 
@@ -275,18 +292,38 @@ def projecte(request, id):
             )
             return redirect("projecte", id=projecte.id)
 
-        hores = request.POST.get("hores") or None
-        try:
-            hores = float(hores) if hores is not None else None
-        except ValueError:
-            hores = None
+        if esta_limitada(request, "feedback", 30, 3600):
+            messages.error(
+                request, "Has enviat massa comentaris. Torna-ho a provar més tard."
+            )
+            return redirect("projecte", id=projecte.id)
+
+        hores_raw = request.POST.get("hores", "").strip()
+        hores = None
+        if hores_raw:
+            try:
+                hores = float(hores_raw)
+            except ValueError:
+                hores = None
+            if hores is None or not math.isfinite(hores) or hores < 0:
+                messages.error(
+                    request, "Les hores han de ser un nombre positiu."
+                )
+                return redirect("projecte", id=projecte.id)
+
+        desc = request.POST.get("desc", "").strip()
+        if len(desc) > 10000:
+            messages.error(
+                request, "El comentari no pot superar els 10.000 caràcters."
+            )
+            return redirect("projecte", id=projecte.id)
 
         SpecFeedback.objects.create(
             spec=spec,
             usuari=request.user,
             equip=equip,
             hores=hores,
-            desc=request.POST.get("desc", "").strip(),
+            desc=desc,
         )
         toggled_comment = {"sprint_id": sprint_id, "spec_id": spec.id}
         messages.success(request, "Comentari afegit correctament.")
@@ -346,6 +383,11 @@ def perfil(request):
         "crea_centre": False,
     }
     errors = []
+    pot_gestionar_centres = (
+        request.user.is_staff
+        or request.user.is_superuser
+        or request.user.groups.filter(name="profes").exists()
+    )
 
     if request.method == "POST":
         dades["first_name"] = request.POST.get("first_name", "").strip()
@@ -369,6 +411,22 @@ def perfil(request):
         )
         dades["crea_centre"] = crea_centre
         centre = None
+
+        if crea_centre and not pot_gestionar_centres:
+            errors.append(
+                "Només el professorat o l'administració pot crear centres."
+            )
+        if (
+            not pot_gestionar_centres
+            and centre_actual
+            and centre_id != str(centre_actual.pk)
+        ):
+            errors.append(
+                "No pots canviar el centre educatiu. Contacta amb l'administració."
+            )
+            centre_id = str(centre_actual.pk)
+            dades["centre"] = centre_id
+            dades["centre_nom"] = str(centre_actual)
 
         if crea_centre:
             nou = dades["nou_centre"]
@@ -447,6 +505,7 @@ def perfil(request):
             "dades": dades,
             "errors": errors,
             "cicles": Cicle.objects.all(),
+            "pot_gestionar_centres": pot_gestionar_centres,
         },
     )
 
@@ -552,8 +611,12 @@ def _projectes_per_crear_equip(user):
     if user.is_superuser:
         return Projecte.objects.all()
     if user.centre_id:
-        return Projecte.objects.filter(centre=user.centre)
-    return Projecte.objects.filter(centre__isnull=True)
+        return Projecte.objects.filter(
+            Q(centre_id=user.centre_id) | Q(admins=user)
+        ).distinct()
+    return Projecte.objects.filter(
+        Q(centre__isnull=True) | Q(admins=user)
+    ).distinct()
 
 
 @login_required
@@ -740,6 +803,13 @@ def _projecte_form(request, projecte=None):
 
 @login_required
 def crea_projecte(request):
+    if request.method == "POST" and esta_limitada(
+        request, "crea-projecte", 10, 3600
+    ):
+        messages.error(
+            request, "Has creat massa projectes. Torna-ho a provar més tard."
+        )
+        return redirect("crea_projecte")
     return _projecte_form(request)
 
 
@@ -811,7 +881,7 @@ def _valida_spec(request):
 
     try:
         hores = float(request.POST.get("hores_estimades", "0") or 0)
-        if hores < 0:
+        if hores < 0 or not math.isfinite(hores):
             raise ValueError
     except ValueError:
         errors.append("Les hores estimades han de ser un nombre positiu.")
@@ -922,7 +992,7 @@ def actualitza_hores_spec(request, id):
         hores = float(request.POST.get("hores_estimades", ""))
     except (TypeError, ValueError):
         hores = None
-    if hores is None or not (0 <= hores < float("inf")):
+    if hores is None or not math.isfinite(hores) or hores < 0:
         return JsonResponse(
             {
                 "ok": False,
@@ -1128,6 +1198,24 @@ def _valida_dades_equip(request, projectes, equip=None):
             membres_ids.append(int(valor))
         except (TypeError, ValueError):
             continue
+    membres_ids = list(dict.fromkeys(membres_ids))
+
+    if membres_ids:
+        membres = User.objects.filter(pk__in=membres_ids)
+        if membres.count() != len(membres_ids):
+            errors.append("Hi ha membres de l'equip que no són vàlids.")
+        elif membres.filter(
+            Q(is_active=False) | Q(is_staff=True) | Q(is_superuser=True)
+        ).exists():
+            errors.append(
+                "Els membres de l'equip han de ser usuaris actius sense permisos d'administració."
+            )
+        elif projecte and projecte.centre_id and membres.exclude(
+            centre_id=projecte.centre_id
+        ).exists():
+            errors.append(
+                "Tots els membres de l'equip han de pertànyer al centre del projecte."
+            )
 
     return dades, projecte, membres_ids, errors
 
@@ -1144,6 +1232,11 @@ def crea_equip(request):
     membres_seleccionats = []
 
     if request.method == "POST":
+        if esta_limitada(request, "crea-equip", 30, 3600):
+            messages.error(
+                request, "Has creat massa equips. Torna-ho a provar més tard."
+            )
+            return redirect("crea_equip")
         dades, projecte, membres_ids, errors = _valida_dades_equip(
             request, projectes
         )
@@ -1157,6 +1250,7 @@ def crea_equip(request):
                 descripcio=dades["descripcio"],
                 link_video=dades["link_video"],
                 projecte=projecte,
+                creat_per=request.user,
             )
             equip.membres.set(membres_seleccionats)
             equip.membres.add(request.user)
@@ -1182,8 +1276,13 @@ def edita_equip(request, id):
     equip = get_object_or_404(
         Equip.objects.select_related("projecte").prefetch_related("membres"),
         pk=id,
-        membres=request.user,
     )
+    if not (
+        request.user.is_superuser
+        or equip.projecte.admins.filter(pk=request.user.pk).exists()
+        or equip.creat_per_id == request.user.pk
+    ):
+        raise Http404
     projectes_permesos = _projectes_per_crear_equip(request.user).values("pk")
     projectes = (
         Projecte.objects.filter(
@@ -1236,17 +1335,24 @@ def edita_equip(request, id):
 
 @login_required
 def cerca_usuaris(request):
-    """Cerca usuaris per email i només en retorna un si la coincidència és única."""
+    """Cerca un usuari actiu pel correu exacte, sense enumerar comptes."""
     terme = request.GET.get("q", "").strip()
     resultats = []
 
-    if terme:
-        usuaris = list(
-            User.objects.filter(is_active=True, email__icontains=terme)
-            .order_by("email")[:2]
+    if len(terme) >= 3:
+        usuaris = User.objects.filter(
+            is_active=True,
+            is_staff=False,
+            is_superuser=False,
+            email__iexact=terme,
         )
-        if len(usuaris) == 1:
-            usuari = usuaris[0]
+        if request.user.centre_id:
+            usuaris = usuaris.filter(centre_id=request.user.centre_id)
+        else:
+            usuaris = usuaris.filter(centre__isnull=True)
+
+        usuari = usuaris.first()
+        if usuari is not None:
             resultats.append(
                 {
                     "id": usuari.pk,

@@ -5,7 +5,8 @@ from django.contrib import admin
 from django.contrib.admin.widgets import AutocompleteSelectMultiple
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.db.models import Q
-from django.utils.safestring import mark_safe
+from django.urls import reverse
+from django.utils.html import format_html, format_html_join
 from django_ckeditor_5.fields import CKEditor5Field
 
 from .models import (
@@ -147,11 +148,14 @@ class ProjecteAdmin(SortableAdminBase, admin.ModelAdmin):
                 mpshort = mp.nom[:4]
                 res[mpshort] = res.get(mpshort, 0) + (spec.hores_estimades or 0)
                 total += spec.hores_estimades or 0
-        html = ""
-        for mp in res:
-            percent = 100 * res[mp] / total if total else 0
-            html += "{}: {:.0f} ({:.0f}%)<br>\n".format(mp, res[mp], percent)
-        return mark_safe(html)
+        return format_html_join(
+            "",
+            "{}: {:.0f} ({:.0f}%)<br>\n",
+            (
+                (mp, hores, 100 * hores / total if total else 0)
+                for mp, hores in res.items()
+            ),
+        )
 
     resum_mps.short_description = "Resum per MP"
 
@@ -173,17 +177,23 @@ class SprintAdmin(admin.ModelAdmin):
     def show_specs(self, obj):
         if not obj or not obj.pk:
             return "-"
-        html = "<ol>\n"
-        for spec in obj.specs.all():
-            html += "<li>{}<dl>".format(spec.nom)
-            html += "<dd>Hores estimades: {}</dd>".format(spec.hores_estimades)
-            html += "<dd>"
-            html += " ".join(mp.nom[:4] for mp in spec.mp.all())
-            html += "</dd>\n"
-            html += "<dd>{}</dd>\n".format(spec.descripcio)
-            html += "</dl>\n"
-        html += "</ol>\n"
-        return mark_safe(html)
+        return format_html(
+            "<ol>\n{}</ol>\n",
+            format_html_join(
+                "",
+                "<li>{}<dl><dd>Hores estimades: {}</dd><dd>{}</dd>"
+                "<dd>{}</dd></dl>\n",
+                (
+                    (
+                        spec.nom,
+                        spec.hores_estimades,
+                        " ".join(mp.nom[:4] for mp in spec.mp.all()),
+                        spec.descripcio_html,
+                    )
+                    for spec in obj.specs.all()
+                ),
+            ),
+        )
 
     show_specs.short_description = "Specs"
 
@@ -206,12 +216,16 @@ class SpecAdmin(admin.ModelAdmin):
     list_select_related = ("projecte",)
 
     def mostra_sprints(self, obj):
-        return mark_safe("<br>".join(sprint.nom for sprint in obj.sprints.all()))
+        return format_html_join(
+            "", "{}<br>", ((sprint.nom,) for sprint in obj.sprints.all())
+        )
 
     mostra_sprints.short_description = "Sprints"
 
     def moduls(self, obj):
-        return mark_safe("<br>".join(mp.nom for mp in obj.mp.all()))
+        return format_html_join(
+            "", "{}<br>", ((mp.nom,) for mp in obj.mp.all())
+        )
 
     moduls.short_description = "MP"
 
@@ -233,15 +247,19 @@ class EquipAdmin(admin.ModelAdmin):
     filter_horizontal = ("membres",)
 
     def show_membres(self, obj):
-        html = ""
-        for membre in obj.membres.all():
-            html += '{} {} (<a href="/admin/scrum/user/{}/change/">{}</a>)<br>\n'.format(
-                membre.first_name,
-                membre.last_name,
-                membre.id,
-                membre.username,
-            )
-        return mark_safe(html)
+        return format_html_join(
+            "",
+            '{} {} (<a href="{}">{}</a>)<br>\n',
+            (
+                (
+                    membre.first_name,
+                    membre.last_name,
+                    reverse("admin:scrum_user_change", args=[membre.pk]),
+                    membre.username,
+                )
+                for membre in obj.membres.all()
+            ),
+        )
 
     show_membres.short_description = "Membres"
 
@@ -273,10 +291,12 @@ class DoneSpecInline(admin.TabularInline):
         return obj.spec.hores_estimades
 
     def descripcio(self, obj):
-        return mark_safe(obj.spec.descripcio)
+        return obj.spec.descripcio_html
 
     def mps(self, obj):
-        return mark_safe("<br>".join(mp.nom for mp in obj.spec.mp.all()))
+        return format_html_join(
+            "", "{}<br>", ((mp.nom,) for mp in obj.spec.mp.all())
+        )
 
 
 class QualificacioAdmin(admin.ModelAdmin):

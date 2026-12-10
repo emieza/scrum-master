@@ -245,7 +245,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<script>
+<script nonce="{{ request.csp_nonce }}">
   (function () {
     var input = document.getElementById("centre-cerca");
     if (!input) {

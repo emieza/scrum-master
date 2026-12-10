@@ -22,7 +22,7 @@
   <form method="get" class="form-stack">
     <div class="field">
       <label for="projecte">Projecte</label>
-      <select class="input" name="projecte_id" id="projecte" onchange="this.form.submit()">
+      <select class="input" name="projecte_id" id="projecte">
         <option value="">--- tria un projecte ---</option>
         {% for proj in projectes %}
           <option value="{{ proj.id }}" {% if projecte and proj.id == projecte.id %}selected{% endif %}>
@@ -38,7 +38,7 @@
   <div class="toolbar">
     {% if not projecte_fixat %}<h2 class="grow">Projecte: {{ projecte.nom }}</h2>{% endif %}
     <label class="check">
-      <input type="checkbox" id="toggle_members" onclick="toggle_members()">
+      <input type="checkbox" id="toggle_members">
       <span>Mostrar / amagar membres</span>
     </label>
   </div>
@@ -56,7 +56,7 @@
         </div>
         <div class="field">
           <label for="nova-qualificacio-{{ equip.id }}">Afegir qualificació</label>
-          <select class="input" id="nova-qualificacio-{{ equip.id }}" onchange="crea_qualificacio(this, {{ equip.id }})">
+          <select class="input js-crea-qualificacio" id="nova-qualificacio-{{ equip.id }}" data-equip-id="{{ equip.id }}">
             <option value="">--- afegeix qualificació ---</option>
             {% for sprint in projecte.sprints.all %}
               <option value="{{ sprint.id }}">{{ sprint.nom }}</option>
@@ -96,8 +96,8 @@
               </table>
             </div>
             <div class="card-actions">
-              <button type="button" class="btn small" onclick="edita_qualificacio({{ quali.id }})">{% icon "edit" %}Editar</button>
-              <button type="button" class="btn small danger" onclick="elimina_qualificacio({{ quali.id }})">{% icon "trash" %}Eliminar</button>
+              <button type="button" class="btn small js-edita-qualificacio" data-quali-id="{{ quali.id }}">{% icon "edit" %}Editar</button>
+              <button type="button" class="btn small danger js-elimina-qualificacio" data-quali-id="{{ quali.id }}">{% icon "trash" %}Eliminar</button>
             </div>
           </div>
         {% empty %}
@@ -127,13 +127,13 @@
   </div>
   <div class="modal-footer">
     <button type="button" class="btn" data-modal-close>Tanca</button>
-    <button type="button" class="btn primary" onclick="guarda_comentari()">Guarda comentari</button>
+    <button type="button" class="btn primary" id="guarda-comentari">Guarda comentari</button>
   </div>
 </dialog>
 {% endblock %}
 
 {% block extra_js %}
-<script>
+<script nonce="{{ request.csp_nonce }}">
   var currentQualificacioId = null;
   var desamentsPendents = 0;
   var recarregant = false;
@@ -241,10 +241,18 @@
         var equip = quali.equip;
 
         document.getElementById("modal-equip").textContent = equip.nom;
-        document.getElementById("modal-membres").innerHTML =
-          equip.membres.map(function (m) {
-            return m.first_name + " " + m.last_name + " (" + m.email + ")";
-          }).join("<br>");
+        var membres = document.getElementById("modal-membres");
+        membres.textContent = "";
+        equip.membres.forEach(function (m, index) {
+          if (index) {
+            membres.appendChild(document.createElement("br"));
+          }
+          membres.appendChild(
+            document.createTextNode(
+              m.first_name + " " + m.last_name + " (" + m.email + ")"
+            )
+          );
+        });
 
         var list = document.getElementById("modal-specs");
         list.innerHTML = "";
@@ -442,6 +450,41 @@
     document.querySelectorAll(".membersbox").forEach(function (caixa) {
       caixa.hidden = !mostra;
     });
+  }
+
+  var selectorProjecte = document.getElementById("projecte");
+  if (selectorProjecte) {
+    selectorProjecte.addEventListener("change", function () {
+      selectorProjecte.form.submit();
+    });
+  }
+
+  var toggleMembers = document.getElementById("toggle_members");
+  if (toggleMembers) {
+    toggleMembers.addEventListener("change", toggle_members);
+  }
+
+  document.querySelectorAll(".js-crea-qualificacio").forEach(function (select) {
+    select.addEventListener("change", function () {
+      crea_qualificacio(select, select.getAttribute("data-equip-id"));
+    });
+  });
+
+  document.querySelectorAll(".js-edita-qualificacio").forEach(function (boto) {
+    boto.addEventListener("click", function () {
+      edita_qualificacio(boto.getAttribute("data-quali-id"));
+    });
+  });
+
+  document.querySelectorAll(".js-elimina-qualificacio").forEach(function (boto) {
+    boto.addEventListener("click", function () {
+      elimina_qualificacio(boto.getAttribute("data-quali-id"));
+    });
+  });
+
+  var guardaComentari = document.getElementById("guarda-comentari");
+  if (guardaComentari) {
+    guardaComentari.addEventListener("click", guarda_comentari);
   }
 </script>
 {% endblock %}

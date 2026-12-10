@@ -26845,7 +26845,7 @@
     {
      "ordre": 2,
      "nom": "Tots els membres de l'equip fan almenys 2 commits.",
-     "descripcio": "<p>Tots els membres de l'equip fan almenys 4 commits.</p>",
+     "descripcio": "<p>Tots els membres de l&#39;equip fan almenys 2 commits.</p>",
      "hores": 0.0,
      "mps": [
       "MP06",
@@ -26873,7 +26873,7 @@
     {
      "ordre": 4,
      "nom": "Dibuixar els wireframes de les pantalles principals de l'APP (cartellera, cistella, les meves entrades) i del DESKTOP (llistat de vendes, detall de venda) i documentar-los a la wiki.",
-     "descripcio": "<p>Dibuixar els wireframes de les pantalles principals de l'APP (cartellera, cistella, les meves entrades) i del DESKTOP (llistat de vendes, detall de venda) i documentar-los a la wiki.</p>",
+     "descripcio": "<p>Dibuixar els wireframes de les pantalles principals de l&#39;APP (cartellera, cistella, les meves entrades) i del DESKTOP (llistat de vendes, detall de venda) i documentar-los a la wiki.</p>",
      "hores": 3.0,
      "mps": [
       "MP07",
@@ -26898,7 +26898,7 @@
     {
      "ordre": 6,
      "nom": "SRV: llegir el catàleg d'ESDEVENIMENTS.XML (esdeveniments amb ID, nom, data i hora, categoria, descripció i imatge; zones del recinte, numerades o d'entrada general, amb el seu aforament; i tipus d'entrada amb nom, zona, preu i quota) i carregar-lo en estructures de dades adequades.",
-     "descripcio": "<p><strong>SRV</strong>: llegir el catàleg d'ESDEVENIMENTS.XML (esdeveniments amb ID, nom, data i hora, categoria, descripció i imatge; recinte i zones del recinte, numerades o d'entrada general, amb el seu aforament; i tipus d'entrada amb nom, zona, preu i quota) i carregar-lo en estructures de dades adequades.</p>\n\n<p>Caldrà crear un catàleg amb, al menys 20 recintes amb 1 o 2 esdeveniments cadascun.</p>\n\n<p>Exemple d'XML</p>\n\n<pre>\n<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<cataleg>\n  <em><!-- Recintes amb les seves zones --></em>\n  <recintes>\n    <recinte id=\"R1\" nom=\"Sala Petita\">\n      <zona id=\"Z1\" nom=\"Platea\" tipus=\"numerada\" aforament=\"60\"/>\n      <zona id=\"Z2\" nom=\"Dempeus\" tipus=\"general\" aforament=\"40\"/>\n    </recinte>\n  </recintes>\n\n  <em><!-- Esdeveniments: cadascun indica el recinte on es fa --></em>\n  <esdeveniments>\n    <esdeveniment id=\"E1\" recinte=\"R1\">\n      <nom>Coses que no es diuen en un sopar</nom>\n      <dataHora>2026-11-21T21:30</dataHora>\n      <categoria>Monòleg</categoria>\n      <descripcio>Una hora d'humor sobre les converses incòmodes de cada dia.</descripcio>\n      <imatge>monoleg-sopar.jpg</imatge>\n      <tipusEntrades>\n        <tipusEntrada id=\"T1\" nom=\"Platea\" zona=\"Z1\" preu=\"18.00\" quota=\"50\"/>\n        <tipusEntrada id=\"T2\" nom=\"Platea reduïda\" zona=\"Z1\" preu=\"14.00\" quota=\"10\"/>\n        <tipusEntrada id=\"T3\" nom=\"Dempeus\" zona=\"Z2\" preu=\"12.00\" quota=\"40\"/>\n      </tipusEntrades>\n    </esdeveniment>\n  </esdeveniments>\n</cataleg></pre>",
+     "descripcio": "<p><strong>SRV</strong>: llegir el cat&agrave;leg d&#39;ESDEVENIMENTS.XML (esdeveniments amb ID, nom, data i hora, categoria, descripci&oacute; i imatge; recinte i zones del recinte, numerades o d&#39;entrada general, amb el seu aforament; i tipus d&#39;entrada amb nom, zona, preu i quota) i carregar-lo en estructures de dades adequades.</p>\n\n<p>Caldr&agrave; crear un cat&agrave;leg amb, al menys 20 recintes amb 1 o 2 esdeveniments cadascun.</p>\n\n<p>Exemple d&#39;XML</p>\n\n<pre>\n&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;\n&lt;cataleg&gt;\n  <em>&lt;!-- Recintes amb les seves zones --&gt;</em>\n  &lt;recintes&gt;\n    &lt;recinte id=&quot;R1&quot; nom=&quot;Sala Petita&quot;&gt;\n      &lt;zona id=&quot;Z1&quot; nom=&quot;Platea&quot; tipus=&quot;numerada&quot; aforament=&quot;60&quot;/&gt;\n      &lt;zona id=&quot;Z2&quot; nom=&quot;Dempeus&quot; tipus=&quot;general&quot; aforament=&quot;40&quot;/&gt;\n    &lt;/recinte&gt;\n  &lt;/recintes&gt;\n\n  <em>&lt;!-- Esdeveniments: cadascun indica el recinte on es fa --&gt;</em>\n  &lt;esdeveniments&gt;\n    &lt;esdeveniment id=&quot;E1&quot; recinte=&quot;R1&quot;&gt;\n      &lt;nom&gt;Coses que no es diuen en un sopar&lt;/nom&gt;\n      &lt;dataHora&gt;2026-11-21T21:30&lt;/dataHora&gt;\n      &lt;categoria&gt;Mon&ograve;leg&lt;/categoria&gt;\n      &lt;descripcio&gt;Una hora d&#39;humor sobre les converses inc&ograve;modes de cada dia.&lt;/descripcio&gt;\n      &lt;imatge&gt;monoleg-sopar.jpg&lt;/imatge&gt;\n      &lt;tipusEntrades&gt;\n        &lt;tipusEntrada id=&quot;T1&quot; nom=&quot;Platea&quot; zona=&quot;Z1&quot; preu=&quot;18.00&quot; quota=&quot;50&quot;/&gt;\n        &lt;tipusEntrada id=&quot;T2&quot; nom=&quot;Platea redu&iuml;da&quot; zona=&quot;Z1&quot; preu=&quot;14.00&quot; quota=&quot;10&quot;/&gt;\n        &lt;tipusEntrada id=&quot;T3&quot; nom=&quot;Dempeus&quot; zona=&quot;Z2&quot; preu=&quot;12.00&quot; quota=&quot;40&quot;/&gt;\n      &lt;/tipusEntrades&gt;\n    &lt;/esdeveniment&gt;\n  &lt;/esdeveniments&gt;\n&lt;/cataleg&gt;</pre>",
      "hores": 3.0,
      "mps": [
       "MP06",
@@ -26911,7 +26911,7 @@
     {
      "ordre": 7,
      "nom": "SRV: atendre les peticions dels clients: llista d'esdeveniments i, per a cada esdeveniment, els seus tipus d'entrada amb les entrades disponibles.",
-     "descripcio": "<p><strong>SRV</strong>: atendre les peticions dels clients: llista d'esdeveniments i, per a cada esdeveniment, els seus tipus d'entrada amb les entrades disponibles.</p>",
+     "descripcio": "<p><strong>SRV</strong>: atendre les peticions dels clients: llista d&#39;esdeveniments i, per a cada esdeveniment, els seus tipus d&#39;entrada amb les entrades disponibles.</p>",
      "hores": 2.0,
      "mps": [
       "MP06",
@@ -26924,7 +26924,7 @@
     {
      "ordre": 8,
      "nom": "SRV-CLI: client de línia de comandes per provar contra el servidor les peticions d'esdeveniments i tipus d'entrada.",
-     "descripcio": "<p><strong>SRV-CLI</strong>: client de línia de comandes per provar contra el servidor les peticions d'esdeveniments i tipus d'entrada.</p>",
+     "descripcio": "<p><strong>SRV-CLI</strong>: client de l&iacute;nia de comandes per provar contra el servidor les peticions d&#39;esdeveniments i tipus d&#39;entrada.</p>",
      "hores": 1.0,
      "mps": [
       "MP09"
@@ -26936,7 +26936,7 @@
     {
      "ordre": 9,
      "nom": "DESKTOP: aplicació JavaFX bàsica per al personal de la sala. En el primer inici demana la ubicació (taquilla, porta, oficina) i la URL del servidor, es connecta per WebSockets informant de l'èxit o de l'error i desa la configuració a CONFIG.XML perquè no s'hagi de tornar a introduir.",
-     "descripcio": "<p><strong>DESKTOP</strong>: aplicació JavaFX bàsica per al personal de la sala. En el primer inici demana la ubicació (taquilla, porta, oficina) i la URL del servidor, es connecta per WebSockets informant de l'èxit o de l'error i desa la configuració a CONFIG.XML perquè no s'hagi de tornar a introduir.</p>",
+     "descripcio": "<p><strong>DESKTOP</strong>: aplicaci&oacute; JavaFX b&agrave;sica per al personal de la sala. En el primer inici demana la ubicaci&oacute; (taquilla, porta, oficina) i la URL del servidor, es connecta per WebSockets informant de l&#39;&egrave;xit o de l&#39;error i desa la configuraci&oacute; a CONFIG.XML perqu&egrave; no s&#39;hagi de tornar a introduir.</p>",
      "hores": 2.0,
      "mps": [
       "MP06",
@@ -26950,7 +26950,7 @@
     {
      "ordre": 10,
      "nom": "DESKTOP: mostra la llista d'esdeveniments i els tipus d'entrada de cadascun.",
-     "descripcio": "<p><strong>DESKTOP</strong>: mostra la llista d'esdeveniments i els tipus d'entrada de cadascun (no imatges entrada)</p>",
+     "descripcio": "<p><strong>DESKTOP</strong>: mostra la llista d&#39;esdeveniments i els tipus d&#39;entrada de cadascun (no imatges entrada)</p>",
      "hores": 2.0,
      "mps": [
       "MP07",
@@ -26963,7 +26963,7 @@
     {
      "ordre": 11,
      "nom": "APP/INICI: en el primer inici demana la URL del servidor i el nom i el correu del comprador (les entrades són nominals), ho desa a CONFIG.XML i es connecta al servidor informant de l'èxit o de l'error.",
-     "descripcio": "<p><strong>APP/INICI</strong>: en el primer inici demana la URL del servidor i el nom i el correu del comprador (les entrades són nominals), ho desa a CONFIG.XML i es connecta al servidor informant de l'èxit o de l'error.</p>",
+     "descripcio": "<p><strong>APP/INICI</strong>: en el primer inici demana la URL del servidor i el nom i el correu del comprador (les entrades s&oacute;n nominals), ho desa a CONFIG.XML i es connecta al servidor informant de l&#39;&egrave;xit o de l&#39;error.</p>",
      "hores": 2.0,
      "mps": [
       "MP06",
@@ -26976,7 +26976,7 @@
     {
      "ordre": 12,
      "nom": "APP/CARTELLERA: llista dels esdeveniments segons el disseny; en tocar-ne un, es mostren els seus tipus d'entrada amb nom i preu.",
-     "descripcio": "<p><strong>APP/CARTELLERA</strong>: llista dels esdeveniments segons el disseny; en tocar-ne un, es mostren els seus tipus d'entrada amb nom i preu (sense imatges)</p>",
+     "descripcio": "<p><strong>APP/CARTELLERA</strong>: llista dels esdeveniments segons el disseny; en tocar-ne un, es mostren els seus tipus d&#39;entrada amb nom i preu (sense imatges)</p>",
      "hores": 2.0,
      "mps": [
       "MP06",
@@ -26989,7 +26989,7 @@
     {
      "ordre": 13,
      "nom": "APP/ENTRADES: tocar un tipus d'entrada l'afegeix a la cistella. De moment només entrades generals, no es permeten entrades numerades.",
-     "descripcio": "<p><strong>APP/ENTRADES</strong>: tocar un tipus d'entrada l'afegeix a la cistella.</p>\n\n<p>De moment, només es mostren entrades GENERALS, no entrades numerades.</p>\n\n<p>En algun lloc de la view es mostra el número d'elements dins la cistella.</p>",
+     "descripcio": "<p><strong>APP/ENTRADES</strong>: tocar un tipus d&#39;entrada l&#39;afegeix a la cistella.</p>\n\n<p>De moment, nom&eacute;s es mostren entrades GENERALS, no entrades numerades.</p>\n\n<p>En algun lloc de la view es mostra el n&uacute;mero d&#39;elements dins la cistella.</p>",
      "hores": 1.0,
      "mps": [
       "MP08"
@@ -27001,7 +27001,7 @@
     {
      "ordre": 14,
      "nom": "APP/CISTELLA/LLISTA: vista de la cistella amb cada tipus d'entrada, la quantitat, el preu i el total.",
-     "descripcio": "<p><strong>APP/CISTELLA/LLISTA</strong>: vista de la cistella amb cada tipus d'entrada, la quantitat, el preu i el total.</p>",
+     "descripcio": "<p><strong>APP/CISTELLA/LLISTA</strong>: vista de la cistella amb cada tipus d&#39;entrada, la quantitat, el preu i el total.</p>",
      "hores": 1.0,
      "mps": [
       "MP08"
@@ -27012,11 +27012,12 @@
     },
     {
      "ordre": 15,
-     "nom": "APP+SRV/CISTELLA/ENTRADA GENERAL : es poden comprar les entrades de tipus general (sense numerar)",
-     "descripcio": "<p>Quan l'usuari valida la cistella amb entrades generals, el SRV les reserva assignant un LOCALITZADOR (codi úinic de reserva) que enregistra al SRV i que notifica a la APP.</p>\n\n<p>L'APP mostra un missatge de OK amb els localitzadors retornats, o de ERROR.</p>\n\n<p>Les entrades s'enregistren en un arxiu JSON amb nom <id_esdeveniment>.json on es guarda el tipus d'entrada, el localitzador, i el nom i correu de la persona que ha reservat.</p>\n\n<p> </p>",
+     "nom": "APP+SRV/CISTELLA/ENTRADA GENERAL: es poden comprar les entrades de tipus general (sense numerar)",
+     "descripcio": "<p>Quan l&#39;usuari valida la cistella amb entrades generals, el SRV les compra assignant un LOCALITZADOR (codi &uacute;nic d&#39;entrada) que enregistra al SRV i que notifica a la APP.</p>\n\n<p>L&#39;APP mostra un missatge de OK amb els localitzadors retornats, o de ERROR.</p>\n\n<p>Les entrades s&#39;enregistren en un arxiu JSON amb nom &lt;id_esdeveniment&gt;.json on es guarda el tipus d&#39;entrada, el localitzador, i el nom i correu de la persona que ha comprat.</p>\n\n<p>&nbsp;</p>",
      "hores": 4.0,
      "mps": [
       "MP06",
+      "MP07",
       "MP08",
       "MP09"
      ],
@@ -27026,139 +27027,200 @@
     },
     {
      "ordre": 16,
-     "nom": "APP/CONFIG: menú de configuració per canviar la URL del servidor i les dades del comprador.",
-     "descripcio": "<p><strong>APP/CONFIG</strong>: menú de configuració per canviar la URL del servidor i les dades del comprador.</p>",
-     "hores": 0.0,
+     "nom": "MOTXILLA #2",
+     "descripcio": "",
+     "hores": 4.0,
      "mps": [
-      "MP08"
+      "MP06",
+      "MP07",
+      "MP08",
+      "MP09"
      ],
-     "sprints": []
+     "sprints": [
+      "sprint-296"
+     ]
     },
     {
      "ordre": 17,
-     "nom": "APP/CISTELLA/QUANTITAT ENTRADES: les entrades generals que apareixen a la cistella permeten augmentar o disminuir la quantitat a comprar",
-     "descripcio": "",
-     "hores": 0.0,
-     "mps": [
-      "MP08"
-     ],
-     "sprints": []
-    },
-    {
-     "ordre": 18,
-     "nom": "SRV+APP/COMPRA: el botó COMPRAR de la cistella envia la compra al servidor (el pagament se simula), que la registra a la BD i assigna un codi únic a cada entrada. Cal garantir que un seient no es ven mai dues vegades i que cap tipus d'entrada supera la seva quota: si alguna entrada ja no està disponible, la compra es rebutja sencera amb un missatge clar.",
-     "descripcio": "<p><strong>SRV+APP/COMPRA</strong>: el botó COMPRAR de la cistella envia la compra al servidor (el pagament se simula), que la registra a la BD i assigna un codi únic a cada entrada. Cal garantir que un seient no es ven mai dues vegades i que cap tipus d'entrada supera la seva quota: si alguna entrada ja no està disponible, la compra es rebutja sencera amb un missatge clar.</p>",
-     "hores": 0.0,
-     "mps": [
-      "MP06",
-      "MP08",
-      "MP09"
-     ],
-     "sprints": []
-    },
-    {
-     "ordre": 19,
-     "nom": "APP+SRV/LES MEVES ENTRADES: vista de les entrades del comprador, recuperades del servidor. Cada entrada mostra l'esdeveniment, el tipus, el seient (si en té), el titular i el codi QR generat a partir del seu codi únic.",
-     "descripcio": "<p><strong>APP+SRV/LES MEVES ENTRADES</strong>: vista de les entrades del comprador, recuperades del servidor. Cada entrada mostra l'esdeveniment, el tipus, el seient (si en té), el titular i el codi QR generat a partir del seu codi únic.</p>",
-     "hores": 0.0,
-     "mps": [
-      "MP06",
-      "MP08",
-      "MP09"
-     ],
-     "sprints": []
-    },
-    {
-     "ordre": 20,
-     "nom": "APP/SEIENTS: per a les zones numerades, mapa de seients (files × seients) que distingeixi d'un cop d'ull els lliures dels ocupats; tocar un seient lliure l'afegeix a la cistella.",
-     "descripcio": "<p><strong>APP/SEIENTS</strong>: per a les zones numerades, mapa de seients (files × seients) que distingeixi d'un cop d'ull els lliures dels ocupats; tocar un seient lliure l'afegeix a la cistella.</p>",
-     "hores": 0.0,
-     "mps": [
-      "MP08"
-     ],
-     "sprints": []
-    },
-    {
-     "ordre": 21,
-     "nom": "DESKTOP/MAPA: representació gràfica del recinte amb l'estat de cada seient (lliure, venut, validat) i l'ocupació de cada zona respecte al seu aforament; des de cada seient venut s'accedeix al detall de la seva venda.",
-     "descripcio": "<p><strong>DESKTOP/MAPA</strong>: representació gràfica del recinte amb l'estat de cada seient (lliure, venut, validat) i l'ocupació de cada zona respecte al seu aforament; des de cada seient venut s'accedeix al detall de la seva venda.</p>",
-     "hores": 0.0,
-     "mps": [
-      "MP06",
-      "MP07"
-     ],
-     "sprints": []
-    },
-    {
-     "ordre": 22,
-     "nom": "DESKTOP/VENDES: llistat de vendes en ordre cronològic (cal decidir quines dades es mostren); en clicar-ne una, es veu el detall amb el comprador i totes les entrades.",
-     "descripcio": "<p><strong>DESKTOP/VENDES</strong>: canvas amb el dibuix de les localitats (cadires) per esdeveniment, en clicar-ne una es veu el detall del comprador. A sota hi ha d'haver un llistat de vendes en ordre cronològic.</p>",
-     "hores": 0.0,
-     "mps": [
-      "MP06",
-      "MP07",
-      "MP09"
-     ],
-     "sprints": []
-    },
-    {
-     "ordre": 23,
      "nom": "SRV: disseny i implementació de la base de dades, amb el diagrama documentat a la wiki.",
-     "descripcio": "<p><strong>SRV</strong>: disseny i implementació de la base de dades, amb el diagrama documentat a la wiki.</p>",
-     "hores": 0.0,
+     "descripcio": "<p>Cal tenir en compte com es definiran els seients per a les entrades numerades i com es marcaran les reserves.</p>\n\n<p><strong>Restriccions: per a les entrades numerades, cada espai podr&agrave; tenir diverses zones, totes elles rectangulars, definides per files x seients.</strong></p>\n\n<p>Abans d&#39;implementar la BD, enviar-la al professor per a validaci&oacute;.</p>",
+     "hores": 3.0,
      "mps": [
       "MP06"
      ],
-     "sprints": []
+     "sprints": [
+      "sprint-296"
+     ]
     },
     {
-     "ordre": 24,
-     "nom": "APP/CISTELLA/AFEGIR: afegir de nou un tipus d'entrada que ja és a la cistella n'augmenta la quantitat en lloc de crear una línia nova, amb un màxim d'entrades per comprador i esdeveniment.",
-     "descripcio": "<p><strong>APP/CISTELLA/AFEGIR</strong>: afegir de nou un tipus d'entrada que ja és a la cistella n'augmenta la quantitat en lloc de crear una línia nova, amb un màxim d'entrades per comprador i esdeveniment.</p>",
-     "hores": 0.0,
+     "ordre": 18,
+     "nom": "SRV: Migració de dades a BD",
+     "descripcio": "<p>Migrar el XML a la BD + Migraci&oacute; de les connexions<br />\nS&#39;ha d&#39;integrar amb el disseny de l&#39;spec anterior</p>",
+     "hores": 3.0,
      "mps": [
-      "MP08"
+      "MP06",
+      "MP09"
      ],
-     "sprints": []
+     "sprints": [
+      "sprint-296"
+     ]
     },
     {
-     "ordre": 25,
-     "nom": "APP/CISTELLA/RESTAR: quan la quantitat d'una línia baixa a 0, la línia desapareix de la cistella (i, si era un seient numerat, torna a sortir lliure al mapa).",
-     "descripcio": "<p><strong>APP/CISTELLA/RESTAR</strong>: quan la quantitat d'una línia baixa a 0, la línia desapareix de la cistella (i, si era un seient numerat, torna a sortir lliure al mapa).</p>",
-     "hores": 0.0,
-     "mps": [
-      "MP08"
-     ],
-     "sprints": []
-    },
-    {
-     "ordre": 26,
-     "nom": "DESKTOP+SRV/VENDA DETALLADA: el detall de venda mostra les entrades una per una, cadascuna amb el seu estat (venuda, validada, reemborsada), per poder actuar sobre cada entrada per separat.",
-     "descripcio": "<p><strong>DESKTOP+SRV/VENDA DETALLADA</strong>: el detall de venda mostra les entrades una per una, cadascuna amb el seu estat (venuda, validada, reemborsada), per poder actuar sobre cada entrada per separat. Ha de mostrar el dibuix amb la ubicació de la localitat (cadira) a la sala.</p>",
-     "hores": 0.0,
+     "ordre": 19,
+     "nom": "DESKTOP/MAPA: representació gràfica del recinte amb l'estat de cada seient (lliure, venut) i l'ocupació de cada zona respecte al seu aforament; des de cada seient venut s'accedeix al detall de la seva venda.",
+     "descripcio": "<p>Incloure dades de test per mostrar butaques venudes</p>",
+     "hores": 3.0,
      "mps": [
       "MP06",
       "MP07"
      ],
-     "sprints": []
+     "sprints": [
+      "sprint-296"
+     ]
     },
     {
-     "ordre": 27,
-     "nom": "SRV+DESKTOP+APP/ACCÉS: amb el DESKTOP configurat com a «porta», es valida el codi de l'entrada (teclejat o llegit amb un lector QR USB). El servidor comprova el codi, marca l'entrada com a validada i rebutja els codis inexistents o ja validats. El DESKTOP mostra el resultat de manera clara i l'APP del comprador rep una notificació d'entrada validada.",
-     "descripcio": "<p><strong>SRV+DESKTOP+APP/ACCÉS</strong>: amb el DESKTOP configurat com a «porta», es valida el codi de l'entrada (teclejat o llegit amb un lector QR USB). El servidor comprova el codi, marca l'entrada com a validada i rebutja els codis inexistents o ja validats. El DESKTOP mostra el resultat de manera clara i l'APP del comprador rep una notificació d'entrada validada.</p>",
-     "hores": 0.0,
+     "ordre": 20,
+     "nom": "APP+SRV/LES MEVES ENTRADES: vista de les entrades del comprador, recuperades del servidor. Cada entrada mostra l'esdeveniment, el tipus, el seient (si en té), el titular.",
+     "descripcio": "",
+     "hores": 2.0,
      "mps": [
       "MP06",
       "MP07",
       "MP08",
       "MP09"
      ],
-     "sprints": []
+     "sprints": [
+      "sprint-296"
+     ]
+    },
+    {
+     "ordre": 21,
+     "nom": "MOTXILLA #3",
+     "descripcio": "",
+     "hores": 3.0,
+     "mps": [
+      "MP06",
+      "MP07",
+      "MP08",
+      "MP09"
+     ],
+     "sprints": [
+      "sprint-297"
+     ]
+    },
+    {
+     "ordre": 22,
+     "nom": "APP+SRV/SEIENTS: per a un esdeveniment i un tipus d’entrada numerada, l’usuari tria les butaques dins la zona corresponent",
+     "descripcio": "<p>L&rsquo;APP demana al servidor l&rsquo;estat de les butaques de la zona per a aquell esdeveniment.</p>\n\n<p>Es mostrar&agrave; la zona com un rectangle de files &times; butaques.</p>\n\n<p>Amb diferents colors es distingir&agrave; l&rsquo;estat de cada butaca: lliure, comprada (ja venuda) i seleccionada (per l&rsquo;usuari actual).</p>\n\n<p>L&rsquo;usuari pot seleccionar butaques tocant-les; queden en un color destacat i van a la cistella per ser comprades. Tornar a tocar una butaca seleccionada la desselecciona i la treu de la cistella.</p>",
+     "hores": 3.0,
+     "mps": [
+      "MP06",
+      "MP08",
+      "MP09"
+     ],
+     "sprints": [
+      "sprint-297"
+     ]
+    },
+    {
+     "ordre": 23,
+     "nom": "SRV+APP/COMPRA ENTRADA NUMERADA: el botó COMPRAR de la cistella envia al servidor les butaques numerades seleccionades; el servidor registra la compra a la BD i assigna un LOCALITZADOR a cada entrada.",
+     "descripcio": "<p>Cal garantir que una butaca no es ven mai dues vegades i que cap tipus d&rsquo;entrada supera la seva quota. Si alguna entrada ja no est&agrave; disponible, la compra es rebutja sencera amb un missatge clar que indica quines butaques han fallat, que queden marcades amb error a la cistella.</p>\n\n<p>Si la cistella tamb&eacute; cont&eacute; entrades generals, es compren en la mateixa operaci&oacute;.</p>\n\n<p>Si la compra es fa correctament, l&rsquo;APP mostra els localitzadors i treu de la cistella les entrades comprades.</p>",
+     "hores": 2.0,
+     "mps": [
+      "MP06",
+      "MP08",
+      "MP09"
+     ],
+     "sprints": [
+      "sprint-297"
+     ]
+    },
+    {
+     "ordre": 24,
+     "nom": "APP/CONFIG: menú de configuració per canviar la URL del servidor i les dades del comprador.",
+     "descripcio": "<p>Es pot modificar la URL del servidor i el nom del comprador, per&ograve; no el correu electr&ograve;nic. Les entrades ja comprades conserven el nom amb qu&egrave; es van comprar.</p>",
+     "hores": 1.0,
+     "mps": [
+      "MP08"
+     ],
+     "sprints": [
+      "sprint-297"
+     ]
+    },
+    {
+     "ordre": 25,
+     "nom": "APP/CISTELLA/QUANTITAT ENTRADES: les entrades generals que apareixen a la cistella permeten augmentar o disminuir la quantitat a comprar",
+     "descripcio": "<p>Quan la quantitat d&rsquo;una l&iacute;nia baixa a 0, es demana confirmaci&oacute; a l&rsquo;usuari i la l&iacute;nia desapareix de la cistella.</p>\n\n<p>Les butaques numerades no tenen quantitat: es poden eliminar de la cistella, tamb&eacute; amb confirmaci&oacute;, i deixen de sortir com a seleccionades a la vista de butaques.</p>",
+     "hores": 2.0,
+     "mps": [
+      "MP08"
+     ],
+     "sprints": [
+      "sprint-297"
+     ]
+    },
+    {
+     "ordre": 26,
+     "nom": "SRV+DESKTOP/ENTRADES VENUDES: llistat de les entrades venudes d’un esdeveniment en ordre cronològic, a sota del mapa de localitats",
+     "descripcio": "<p>A sota del mapa de sala (per un esdeveniment determinat) mostra les entrades associades.<br />\n<br />\nDe cada entrada es mostra la data i hora de compra, el localitzador, el tipus d&rsquo;entrada, el seient (si en t&eacute;) i el nom del comprador i estat de l&#39;entrada.</p>",
+     "hores": 3.0,
+     "mps": [
+      "MP06",
+      "MP07",
+      "MP09"
+     ],
+     "sprints": [
+      "sprint-297"
+     ]
+    },
+    {
+     "ordre": 27,
+     "nom": "DESKTOP/CONFIG: menú de configuració per canviar la ubicació (taquilla, porta, oficina) i la URL del servidor",
+     "descripcio": "<p>En canviar la URL, el DESKTOP es connecta al servidor nou i informa de l&rsquo;&egrave;xit o de l&rsquo;error. Segons la ubicaci&oacute; configurada, es mostren o s&rsquo;amaguen les funcions corresponents (en mode porta nom&eacute;s mostra el validador).&nbsp;Els canvis es desen a CONFIG.XML</p>",
+     "hores": 2.0,
+     "mps": [
+      "MP06",
+      "MP07",
+      "MP09"
+     ],
+     "sprints": [
+      "sprint-297"
+     ]
     },
     {
      "ordre": 28,
-     "nom": "DESKTOP+SRV/REEMBORSAMENT: permet retornar una venda completa o només algunes entrades, mostrant el subtotal de les seleccionades. Les entrades retornades deixen de donar accés (el QR ja no és vàlid) i els seus seients tornen a estar a la venda.",
-     "descripcio": "<p><strong>DESKTOP+SRV/REEMBORSAMENT</strong>: permet retornar una venda completa o només algunes entrades, mostrant el subtotal de les seleccionades. Les entrades retornades deixen de donar accés (el QR ja no és vàlid) i els seus seients tornen a estar a la venda.</p>",
+     "nom": "SRV+DESKTOP/ACCÉS: amb el DESKTOP configurat com a «porta», es valida una entrada teclejant el seu LOCALITZADOR.",
+     "descripcio": "<p>El servidor comprova el localitzador, marca l&rsquo;entrada com a validada i rebutja els localitzadors inexistents o ja validats.</p>\n\n<p>El DESKTOP mostra el resultat de manera clara: si l&rsquo;entrada &eacute;s v&agrave;lida, el titular, el tipus d&rsquo;entrada i el seient (si en t&eacute;); si es rebutja, el motiu.</p>",
+     "hores": 3.0,
+     "mps": [
+      "MP06",
+      "MP07",
+      "MP09"
+     ],
+     "sprints": [
+      "sprint-297"
+     ]
+    },
+    {
+     "ordre": 29,
+     "nom": "VÍDEO: vídeo de presentació del projecte, publicat a YouTube, amb l'enllaç a la plataforma de gestió del projecte.",
+     "descripcio": "<p><strong>V&Iacute;DEO</strong>: v&iacute;deo de presentaci&oacute; del projecte, publicat a YouTube, amb l&#39;enlla&ccedil; a la plataforma de gesti&oacute; del projecte.</p>",
+     "hores": 5.0,
+     "mps": [
+      "MP06",
+      "MP07",
+      "MP08",
+      "MP09"
+     ],
+     "sprints": [
+      "sprint-297"
+     ]
+    },
+    {
+     "ordre": 30,
+     "nom": "DESKTOP/EDITOR: crear i editar esdeveniments, zones i tipus d'entrada des del DESKTOP (formularis amb validació).",
+     "descripcio": "<p><strong>DESKTOP/EDITOR</strong>: crear i editar esdeveniments, zones i tipus d&#39;entrada des del DESKTOP (formularis amb validaci&oacute;).</p>",
      "hores": 0.0,
      "mps": [
       "MP06",
@@ -27167,7 +27229,28 @@
      "sprints": []
     },
     {
-     "ordre": 29,
+     "ordre": 31,
+     "nom": "DESKTOP+SRV/REEMBORSAMENT: permet retornar una venda completa o només algunes entrades, mostrant el subtotal de les seleccionades. Les entrades retornades deixen de donar accés (el QR ja no és vàlid) i els seus seients tornen a estar a la venda.",
+     "descripcio": "<p><strong>DESKTOP+SRV/REEMBORSAMENT</strong>: permet retornar una venda completa o nom&eacute;s algunes entrades, mostrant el subtotal de les seleccionades. Les entrades retornades deixen de donar acc&eacute;s (el QR ja no &eacute;s v&agrave;lid) i els seus seients tornen a estar a la venda.</p>",
+     "hores": 0.0,
+     "mps": [
+      "MP06",
+      "MP07"
+     ],
+     "sprints": []
+    },
+    {
+     "ordre": 32,
+     "nom": "APP/CISTELLA/AFEGIR: afegir de nou un tipus d'entrada que ja és a la cistella n'augmenta la quantitat en lloc de crear una línia nova, amb un màxim d'entrades per comprador i esdeveniment.",
+     "descripcio": "<p><strong>APP/CISTELLA/AFEGIR</strong>: afegir de nou un tipus d&#39;entrada que ja &eacute;s a la cistella n&#39;augmenta la quantitat en lloc de crear una l&iacute;nia nova, amb un m&agrave;xim d&#39;entrades per comprador i esdeveniment.</p>",
+     "hores": 0.0,
+     "mps": [
+      "MP08"
+     ],
+     "sprints": []
+    },
+    {
+     "ordre": 33,
      "nom": "APP+SRV/IMATGES: la cartellera i el detall de cada esdeveniment mostren el seu cartell, descarregat del servidor.",
      "descripcio": "<p><strong>APP+SRV/IMATGES</strong>: la cartellera i el detall de cada esdeveniment mostren el seu cartell, descarregat del servidor.</p>",
      "hores": 0.0,
@@ -27178,9 +27261,9 @@
      "sprints": []
     },
     {
-     "ordre": 30,
+     "ordre": 34,
      "nom": "DESKTOP+SRV/AVISOS: des del DESKTOP configurat com a «oficina» es pot enviar un avís sobre un esdeveniment (portes obertes, retard, cancel·lació...). El servidor el fa arribar a les APPs dels compradors que tenen entrades d'aquell esdeveniment.",
-     "descripcio": "<p><strong>DESKTOP+SRV/AVISOS</strong>: des del DESKTOP configurat com a «oficina» es pot enviar un avís sobre un esdeveniment (portes obertes, retard, cancel·lació...). El servidor el fa arribar a les APPs dels compradors que tenen entrades d'aquell esdeveniment.</p>",
+     "descripcio": "<p><strong>DESKTOP+SRV/AVISOS</strong>: des del DESKTOP configurat com a &laquo;oficina&raquo; es pot enviar un av&iacute;s sobre un esdeveniment (portes obertes, retard, cancel&middot;laci&oacute;...). El servidor el fa arribar a les APPs dels compradors que tenen entrades d&#39;aquell esdeveniment.</p>",
      "hores": 0.0,
      "mps": [
       "MP07",
@@ -27189,22 +27272,9 @@
      "sprints": []
     },
     {
-     "ordre": 31,
-     "nom": "VÍDEO: vídeo de presentació del projecte, publicat a YouTube, amb l'enllaç a la plataforma de gestió del projecte.",
-     "descripcio": "<p><strong>VÍDEO</strong>: vídeo de presentació del projecte, publicat a YouTube, amb l'enllaç a la plataforma de gestió del projecte.</p>",
-     "hores": 0.0,
-     "mps": [
-      "MP06",
-      "MP07",
-      "MP08",
-      "MP09"
-     ],
-     "sprints": []
-    },
-    {
-     "ordre": 32,
+     "ordre": 35,
      "nom": "APP/AVISOS: les notificacions (entrades validades, avisos de l'organització) es guarden en una safata d'avisos fins que el comprador les descarta.",
-     "descripcio": "<p><strong>APP/AVISOS</strong>: les notificacions (entrades validades, avisos de l'organització) es guarden en una safata d'avisos fins que el comprador les descarta.</p>",
+     "descripcio": "<p><strong>APP/AVISOS</strong>: les notificacions (entrades validades, avisos de l&#39;organitzaci&oacute;) es guarden en una safata d&#39;avisos fins que el comprador les descarta.</p>",
      "hores": 0.0,
      "mps": [
       "MP08"
@@ -27212,9 +27282,9 @@
      "sprints": []
     },
     {
-     "ordre": 33,
+     "ordre": 36,
      "nom": "DESKTOP+SRV/ESTADÍSTIQUES: vista d'estadístiques amb els esdeveniments i els tipus d'entrada més venuts, els ingressos i el percentatge d'ocupació de cada esdeveniment.",
-     "descripcio": "<p><strong>DESKTOP+SRV/ESTADÍSTIQUES</strong>: vista d'estadístiques amb els esdeveniments i els tipus d'entrada més venuts, els ingressos i el percentatge d'ocupació de cada esdeveniment.</p>",
+     "descripcio": "<p><strong>DESKTOP+SRV/ESTAD&Iacute;STIQUES</strong>: vista d&#39;estad&iacute;stiques amb els esdeveniments i els tipus d&#39;entrada m&eacute;s venuts, els ingressos i el percentatge d&#39;ocupaci&oacute; de cada esdeveniment.</p>",
      "hores": 0.0,
      "mps": [
       "MP06",
@@ -27224,9 +27294,9 @@
      "sprints": []
     },
     {
-     "ordre": 34,
+     "ordre": 37,
      "nom": "SRV+APP/SEIENTS EN TEMPS REAL: quan es ven un seient, el servidor envia un broadcast a totes les APPs que tenen el mapa obert perquè l'actualitzin.",
-     "descripcio": "<p><strong>SRV+APP/SEIENTS EN TEMPS REAL</strong>: quan es ven un seient, el servidor envia un broadcast a totes les APPs que tenen el mapa obert perquè l'actualitzin.</p>",
+     "descripcio": "<p><strong>SRV+APP/SEIENTS EN TEMPS REAL</strong>: quan es ven un seient, el servidor envia un broadcast a totes les APPs que tenen el mapa obert perqu&egrave; l&#39;actualitzin.</p>",
      "hores": 0.0,
      "mps": [
       "MP08",
@@ -27235,9 +27305,9 @@
      "sprints": []
     },
     {
-     "ordre": 35,
+     "ordre": 38,
      "nom": "SRV/RESERVA: els seients afegits a la cistella queden bloquejats uns minuts; si no es completa la compra, el servidor els allibera automàticament.",
-     "descripcio": "<p><strong>SRV/RESERVA</strong>: els seients afegits a la cistella queden bloquejats uns minuts; si no es completa la compra, el servidor els allibera automàticament.</p>",
+     "descripcio": "<p><strong>SRV/RESERVA</strong>: els seients afegits a la cistella queden bloquejats uns minuts; si no es completa la compra, el servidor els allibera autom&agrave;ticament.</p>",
      "hores": 0.0,
      "mps": [
       "MP06",
@@ -27246,7 +27316,7 @@
      "sprints": []
     },
     {
-     "ordre": 36,
+     "ordre": 39,
      "nom": "SRV/CORREU: en confirmar la compra, el servidor envia les entrades per correu amb el QR (servidor SMTP de proves).",
      "descripcio": "<p><strong>SRV/CORREU</strong>: en confirmar la compra, el servidor envia les entrades per correu amb el QR (servidor SMTP de proves).</p>",
      "hores": 0.0,
@@ -27256,9 +27326,9 @@
      "sprints": []
     },
     {
-     "ordre": 37,
+     "ordre": 40,
      "nom": "SRV/SEGURETAT: el codi de cada entrada és un token signat (HMAC) amb una clau del servidor, de manera que no es pot falsificar ni endevinar.",
-     "descripcio": "<p><strong>SRV/SEGURETAT</strong>: el codi de cada entrada és un token signat (HMAC) amb una clau del servidor, de manera que no es pot falsificar ni endevinar.</p>",
+     "descripcio": "<p><strong>SRV/SEGURETAT</strong>: el codi de cada entrada &eacute;s un token signat (HMAC) amb una clau del servidor, de manera que no es pot falsificar ni endevinar.</p>",
      "hores": 0.0,
      "mps": [
       "MP09"
@@ -27266,9 +27336,9 @@
      "sprints": []
     },
     {
-     "ordre": 38,
+     "ordre": 41,
      "nom": "DESKTOP+SRV/INVITACIONS: importar una llista d'invitats en CSV i emetre'n les entrades de cop; exportar la llista d'assistents d'un esdeveniment.",
-     "descripcio": "<p><strong>DESKTOP+SRV/INVITACIONS</strong>: importar una llista d'invitats en CSV i emetre'n les entrades de cop; exportar la llista d'assistents d'un esdeveniment.</p>",
+     "descripcio": "<p><strong>DESKTOP+SRV/INVITACIONS</strong>: importar una llista d&#39;invitats en CSV i emetre&#39;n les entrades de cop; exportar la llista d&#39;assistents d&#39;un esdeveniment.</p>",
      "hores": 0.0,
      "mps": [
       "MP06",
@@ -27277,7 +27347,7 @@
      "sprints": []
     },
     {
-     "ordre": 39,
+     "ordre": 42,
      "nom": "APP+SRV/PROMOCIONS: aplicar un codi de descompte a la cistella, validat pel servidor.",
      "descripcio": "<p><strong>APP+SRV/PROMOCIONS</strong>: aplicar un codi de descompte a la cistella, validat pel servidor.</p>",
      "hores": 0.0,
@@ -27289,43 +27359,32 @@
      "sprints": []
     },
     {
-     "ordre": 40,
-     "nom": "APP/ESCÀNER: mode de personal d'accés a l'APP que llegeix el QR de les entrades amb la càmera.",
-     "descripcio": "<p><strong>APP/ESCÀNER</strong>: mode de personal d'accés a l'APP que llegeix el QR de les entrades amb la càmera.</p>",
-     "hores": 0.0,
-     "mps": [
-      "MP08",
-      "MP09"
-     ],
-     "sprints": []
-    },
-    {
-     "ordre": 41,
-     "nom": "DESKTOP/EDITOR: crear i editar esdeveniments, zones i tipus d'entrada des del DESKTOP (formularis amb validació).",
-     "descripcio": "<p><strong>DESKTOP/EDITOR</strong>: crear i editar esdeveniments, zones i tipus d'entrada des del DESKTOP (formularis amb validació).</p>",
-     "hores": 0.0,
-     "mps": [
-      "MP06",
-      "MP07"
-     ],
-     "sprints": []
-    },
-    {
-     "ordre": 42,
-     "nom": "APP+SRV/ABONAMENTS: abonament de temporada que dona accés a diversos esdeveniments.",
-     "descripcio": "<p><strong>APP+SRV/ABONAMENTS</strong>: abonament de temporada que dona accés a diversos esdeveniments.</p>",
-     "hores": 0.0,
-     "mps": [
-      "MP06",
-      "MP08",
-      "MP09"
-     ],
-     "sprints": []
-    },
-    {
      "ordre": 43,
+     "nom": "APP/ESCÀNER: mode de personal d'accés a l'APP que llegeix el QR de les entrades amb la càmera.",
+     "descripcio": "<p><strong>APP/ESC&Agrave;NER</strong>: mode de personal d&#39;acc&eacute;s a l&#39;APP que llegeix el QR de les entrades amb la c&agrave;mera.</p>",
+     "hores": 0.0,
+     "mps": [
+      "MP08",
+      "MP09"
+     ],
+     "sprints": []
+    },
+    {
+     "ordre": 44,
+     "nom": "APP+SRV/ABONAMENTS: abonament de temporada que dona accés a diversos esdeveniments.",
+     "descripcio": "<p><strong>APP+SRV/ABONAMENTS</strong>: abonament de temporada que dona acc&eacute;s a diversos esdeveniments.</p>",
+     "hores": 0.0,
+     "mps": [
+      "MP06",
+      "MP08",
+      "MP09"
+     ],
+     "sprints": []
+    },
+    {
+     "ordre": 45,
      "nom": "APP+DESKTOP/IDIOMES: interfícies en català, castellà i anglès.",
-     "descripcio": "<p><strong>APP+DESKTOP/IDIOMES</strong>: interfícies en català, castellà i anglès.</p>",
+     "descripcio": "<p><strong>APP+DESKTOP/IDIOMES</strong>: interf&iacute;cies en catal&agrave;, castell&agrave; i angl&egrave;s.</p>",
      "hores": 0.0,
      "mps": [
       "MP07",
@@ -27546,6 +27605,18 @@
    "projecte": "Crazy Display",
    "link": "https://www.youtube.com/watch?v=83cl8PJEDOk",
    "site_projecte_id": 43
+  },
+  {
+   "equip": "Equip Platea3",
+   "projecte": "Platea",
+   "link": "https://youtu.be/7rVok91l9E0",
+   "site_projecte_id": 61
+  },
+  {
+   "equip": "Equip Grup 1",
+   "projecte": "Platea",
+   "link": "https://youtu.be/cwJGBg7f42A",
+   "site_projecte_id": 61
   }
  ]
 }

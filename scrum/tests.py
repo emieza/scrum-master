@@ -1,6 +1,7 @@
 import datetime
 import io
-from unittest.mock import Mock
+import json
+from unittest.mock import Mock, patch
 
 from allauth.account.models import EmailAddress
 from django.test import TestCase, override_settings
@@ -260,13 +261,14 @@ class ScrumTests(TestCase):
         )
 
     def test_nom_per_defecte_de_clon_continua_la_numeracio_de_copia(self):
-        Projecte.objects.create(
+        copia = Projecte.objects.create(
             nom="Projecte de prova (Còpia 2)",
             centre=self.centre,
             cicle=self.cicle,
             inici=datetime.date.today(),
             final=datetime.date.today() + datetime.timedelta(days=30),
         )
+        copia.admins.add(self.user)
         self.client.login(username="profe@example.cat", password="contrasenya123")
         response = self.client.get(reverse("projectes"))
         self.assertContains(
@@ -506,6 +508,12 @@ class ScrumTests(TestCase):
         self.assertContains(response, 'name="login"')
 
     def test_login_amb_email_amb_allauth(self):
+        EmailAddress.objects.create(
+            user=self.user,
+            email=self.user.email,
+            primary=True,
+            verified=True,
+        )
         response = self.client.post(
             reverse("account_login"),
             {"login": "profe@example.cat", "password": "contrasenya123"},
@@ -521,18 +529,15 @@ class ScrumTests(TestCase):
                 "password2": "contrasenya-segura-123",
             },
         )
-        self.assertRedirects(response, reverse("home"))
+        self.assertRedirects(response, reverse("account_email_verification_sent"))
         user = User.objects.get(email="alumne@example.com")
         self.assertTrue(user.username)
         self.assertTrue(user.check_password("contrasenya-segura-123"))
-        self.assertTrue(
-            EmailAddress.objects.filter(
-                user=user, email="alumne@example.com"
-            ).exists()
+        address = EmailAddress.objects.get(
+            user=user, email="alumne@example.com"
         )
-        self.assertEqual(
-            self.client.session["_auth_user_id"], str(user.pk)
-        )
+        self.assertFalse(address.verified)
+        self.assertNotIn("_auth_user_id", self.client.session)
 
     @override_settings(
         SOCIALACCOUNT_PROVIDERS={
@@ -558,7 +563,7 @@ class ScrumTests(TestCase):
         self.assertNotContains(response, "Continua amb Microsoft")
         self.assertNotContains(response, "Continua amb GitHub")
 
-    def test_social_login_connecta_amb_email_verificat(self):
+    def test_social_login_no_connecta_automaticament(self):
         address = EmailAddress.objects.create(
             user=self.user,
             email=self.user.email,
@@ -572,8 +577,8 @@ class ScrumTests(TestCase):
         )
         SocialAccountAdapter().pre_social_login(None, sociallogin)
         address.refresh_from_db()
-        self.assertTrue(address.verified)
-        sociallogin.connect.assert_called_once_with(None, self.user)
+        self.assertFalse(address.verified)
+        sociallogin.connect.assert_not_called()
 
     def test_qualifica_requereix_login(self):
         response = self.client.get(reverse("qualifica"))
@@ -1082,6 +1087,7 @@ class ScrumTests(TestCase):
             username="alumne",
             email="alumne@example.cat",
             password="contrasenya123",
+            centre=self.centre,
         )
         self.client.login(username="profe@example.cat", password="contrasenya123")
         response = self.client.post(
@@ -1266,6 +1272,59 @@ class ScrumTests(TestCase):
         self.assertIsNone(mp)
         self.assertEqual(cicle.moduls.count(), 1)
 
+    @patch("scrum.management.commands.seed_projectes_antics.Path.read_text")
+    def test_seed_actualitza_el_nom_de_les_specs_sense_duplicar_les(self, read_text):
+        read_text.return_value = json.dumps(
+            {
+                "projectes": [
+                    {
+                        "site_id": 61,
+                        "nom": self.projecte.nom,
+                        "descripcio": self.projecte.descripcio,
+                        "cicle": self.cicle.nom,
+                        "cicle_codi": self.cicle.codi,
+                        "cicle_grau": self.cicle.grau,
+                        "cicle_familia": self.familia.nom,
+                        "centre": self.centre.nom,
+                        "inici": self.projecte.inici.isoformat(),
+                        "final": self.projecte.final.isoformat(),
+                        "moduls": [],
+                        "sprints": [
+                            {
+                                "anchor": "sprint-1",
+                                "nom": self.sprint.nom,
+                                "inici": self.sprint.inici.isoformat(),
+                                "final": self.sprint.final.isoformat(),
+                            }
+                        ],
+                        "specs": [
+                            {
+                                "ordre": 1,
+                                "nom": "Pantalla d'inici actualitzada",
+                                "descripcio": "<p>Nova descripció</p>",
+                                "hores": 5,
+                                "mps": [],
+                                "sprints": ["sprint-1"],
+                            }
+                        ],
+                    }
+                ],
+                "videos": [],
+            }
+        )
+
+        command = SeedCommand()
+        command.handle()
+        command.handle()
+
+        specs = Spec.objects.filter(projecte=self.projecte, ordre=1)
+        self.assertEqual(specs.count(), 1)
+        spec = specs.get()
+        self.assertEqual(spec.nom, "Pantalla d'inici actualitzada")
+        self.assertEqual(spec.descripcio, "<p>Nova descripció</p>")
+        self.assertEqual(spec.hores_estimades, 5)
+        self.assertIn(self.sprint, spec.sprints.all())
+
     def test_navbar_mostra_enllac_a_videos(self):
         response = self.client.get(reverse("home"))
         self.assertContains(response, reverse("videos"))
@@ -1345,6 +1404,7 @@ class ScrumTests(TestCase):
         self.assertNotContains(response, projecte_sense_centre.nom)
 
     def test_crea_equip_sense_centre_mostra_projectes_sense_centre(self):
+        self.projecte.admins.remove(self.user)
         projecte_sense_centre = Projecte.objects.create(
             nom="Projecte sense centre",
             cicle=self.cicle,
@@ -1461,6 +1521,8 @@ class ScrumTests(TestCase):
         self.assertEqual(set(equip.membres.all()), {self.user})
 
     def test_edita_equip_permet_mantenir_el_mateix_nom(self):
+        self.user.centre = self.centre
+        self.user.save(update_fields=["centre"])
         equip = Equip.objects.create(
             nom="Equip sense canvis de nom",
             descripcio="Descripció original",
@@ -1525,7 +1587,15 @@ class ScrumTests(TestCase):
             email="altre-membre@example.cat",
             password="contrasenya123",
         )
-        equip = Equip.objects.create(nom="Equip aliè", projecte=self.projecte)
+        projecte_altre = Projecte.objects.create(
+            nom="Projecte aliè",
+            centre=self.centre,
+            cicle=self.cicle,
+            inici=datetime.date.today(),
+            final=datetime.date.today() + datetime.timedelta(days=30),
+        )
+        projecte_altre.admins.add(altre_usuari)
+        equip = Equip.objects.create(nom="Equip aliè", projecte=projecte_altre)
         equip.membres.add(altre_usuari)
         self.client.login(username="profe@example.cat", password="contrasenya123")
         response = self.client.get(
@@ -2379,7 +2449,9 @@ class ScrumTests(TestCase):
             password="contrasenya123",
         )
         self.client.login(username="profe@example.cat", password="contrasenya123")
-        response = self.client.get(reverse("cerca_usuaris"), {"q": "unica@"})
+        response = self.client.get(
+            reverse("cerca_usuaris"), {"q": "unica@example.cat"}
+        )
         self.assertEqual(response.status_code, 200)
         resultats = response.json()["results"]
         self.assertEqual(len(resultats), 1)
@@ -2444,6 +2516,8 @@ class ScrumTests(TestCase):
         self.assertEqual(self.user.centre, altre_centre)
 
     def test_perfil_accepta_deixar_el_centre_buit(self):
+        self.user.is_staff = True
+        self.user.save(update_fields=["is_staff"])
         self.user.centre = self.centre
         self.user.save()
         self.client.login(username="profe@example.cat", password="contrasenya123")
@@ -2467,6 +2541,8 @@ class ScrumTests(TestCase):
         self.assertEqual(self.user.first_name, "")
 
     def test_perfil_crea_un_centre_nou(self):
+        self.user.is_staff = True
+        self.user.save(update_fields=["is_staff"])
         self.client.login(username="profe@example.cat", password="contrasenya123")
         response = self.client.post(
             reverse("perfil"),
@@ -2488,6 +2564,8 @@ class ScrumTests(TestCase):
         self.assertEqual(self.user.centre, centre)
 
     def test_perfil_crea_un_centre_amb_tots_els_camps(self):
+        self.user.is_staff = True
+        self.user.save(update_fields=["is_staff"])
         cicle = Cicle.objects.create(
             grau="CFGS",
             codi="CFGS-001",
@@ -2526,6 +2604,8 @@ class ScrumTests(TestCase):
         self.assertIn(cicle, centre.cicles.all())
 
     def test_perfil_valida_el_centre_nou(self):
+        self.user.is_staff = True
+        self.user.save(update_fields=["is_staff"])
         self.client.login(username="profe@example.cat", password="contrasenya123")
         response = self.client.post(
             reverse("perfil"),
@@ -2639,6 +2719,8 @@ class ScrumTests(TestCase):
             self.assertEqual(response.status_code, 404)
 
     def test_perfil_mante_els_cicles_seleccionats_si_hi_ha_errors(self):
+        self.user.is_staff = True
+        self.user.save(update_fields=["is_staff"])
         cicle = Cicle.objects.create(
             grau="CFGS",
             codi="CFGS-001",
@@ -2665,6 +2747,8 @@ class ScrumTests(TestCase):
         )
 
     def test_perfil_mostra_l_autocompletat_i_el_formulari_de_centre(self):
+        self.user.is_staff = True
+        self.user.save(update_fields=["is_staff"])
         self.client.login(username="profe@example.cat", password="contrasenya123")
         response = self.client.get(reverse("perfil"))
         self.assertEqual(response.status_code, 200)
@@ -2703,3 +2787,70 @@ class ScrumTests(TestCase):
         response = self.client.get(reverse("home"))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, reverse("perfil"))
+
+    def test_la_descripcio_desada_elimina_contingut_perillos(self):
+        self.projecte.descripcio = (
+            '<p onclick="alert(1)">Hola '
+            '<script>alert(1)</script>'
+            '<a href="javascript:alert(1)">enllaç</a></p>'
+        )
+        self.projecte.save()
+        self.projecte.refresh_from_db()
+        self.assertIn("<p>Hola", self.projecte.descripcio)
+        self.assertNotIn("<script", self.projecte.descripcio)
+        self.assertNotIn("onclick", self.projecte.descripcio)
+        self.assertNotIn("javascript:", self.projecte.descripcio)
+
+    def test_la_descripcio_conserva_imatges_data_i_descarta_altres_data(self):
+        imatge = "data:image/png;base64,iVBORw0KGgo="
+        self.spec.descripcio = (
+            '<p><img src="{}" onerror="alert(1)">'
+            '<a href="data:text/html;base64,PHNjcmlwdD4=">x</a></p>'
+        ).format(imatge)
+        self.spec.save()
+        self.spec.refresh_from_db()
+        self.assertIn(imatge, self.spec.descripcio)
+        self.assertNotIn("onerror", self.spec.descripcio)
+        self.assertNotIn("data:text/html", self.spec.descripcio)
+        self.assertNotIn("<script", self.spec.descripcio_html)
+
+    def test_les_pagines_envien_csp_amb_nonce(self):
+        self.client.login(username="profe@example.cat", password="contrasenya123")
+        response = self.client.get(reverse("projectes"))
+        self.assertEqual(response.status_code, 200)
+        csp = response.headers["Content-Security-Policy"]
+        self.assertIn("script-src 'self' 'nonce-", csp)
+        self.assertNotIn("script-src 'self' 'unsafe-inline'", csp)
+        self.assertIn("frame-ancestors 'none'", csp)
+        self.assertIn('nonce="', response.content.decode())
+
+    def test_clonar_requereix_ser_administrador_del_projecte(self):
+        User.objects.create_user(
+            username="altre-profe",
+            email="altre-profe@example.cat",
+            password="contrasenya123",
+        )
+        self.client.login(
+            username="altre-profe@example.cat", password="contrasenya123"
+        )
+        resposta = self.client.post(
+            reverse("clona_projecte", args=[self.projecte.id]),
+            {"nom": "Projecte clonat per intrus"},
+        )
+        self.assertEqual(resposta.status_code, 404)
+        self.assertFalse(
+            Projecte.objects.filter(nom="Projecte clonat per intrus").exists()
+        )
+
+    def test_la_llista_no_mostra_el_boto_de_clonar_a_qui_no_es_admin(self):
+        User.objects.create_user(
+            username="altre-profe",
+            email="altre-profe@example.cat",
+            password="contrasenya123",
+        )
+        self.client.login(
+            username="altre-profe@example.cat", password="contrasenya123"
+        )
+        response = self.client.get(reverse("projectes"))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "data-clonar-url")

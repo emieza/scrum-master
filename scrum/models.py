@@ -6,8 +6,11 @@ from django.contrib.auth.models import AbstractUser
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
+from django.utils.html import format_html_join
 from django.utils.safestring import mark_safe
 from django_ckeditor_5.fields import CKEditor5Field
+
+from .sanitizers import sanitize_html
 
 
 class User(AbstractUser):
@@ -181,11 +184,16 @@ class Projecte(models.Model):
         ),
     )
 
+    def save(self, *args, **kwargs):
+        self.descripcio = sanitize_html(self.descripcio)
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return self.nom
 
+    @property
     def descripcio_html(self):
-        return mark_safe(self.descripcio)
+        return mark_safe(sanitize_html(self.descripcio))
 
     def mps(self):
         return (
@@ -263,6 +271,14 @@ class Equip(models.Model):
         Projecte, on_delete=models.CASCADE, related_name="equips"
     )
     membres = models.ManyToManyField(User, blank=True, related_name="equips")
+    creat_per = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="equips_creats",
+        verbose_name="creat per",
+    )
     link_video = models.URLField(
         max_length=500,
         blank=True,
@@ -363,8 +379,16 @@ class Spec(models.Model):
     hores_estimades = models.FloatField(default=0.0)
     sprints = models.ManyToManyField(Sprint, related_name="specs", blank=True)
 
+    def save(self, *args, **kwargs):
+        self.descripcio = sanitize_html(self.descripcio)
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return "{}. {}".format(self.ordre, self.nom)
+
+    @property
+    def descripcio_html(self):
+        return mark_safe(sanitize_html(self.descripcio))
 
     def show_sprints(self):
         return " , ".join(sprint.nom for sprint in self.sprints.all())
@@ -399,10 +423,14 @@ class Qualificacio(models.Model):
         return self.sprint.projecte.nom
 
     def membres(self):
-        ret = ""
-        for membre in self.equip.membres.all():
-            ret += "{} {}<br>\n".format(membre.first_name, membre.last_name)
-        return mark_safe(ret)
+        return format_html_join(
+            "",
+            "{} {}<br>\n",
+            (
+                (membre.first_name, membre.last_name)
+                for membre in self.equip.membres.all()
+            ),
+        )
 
     def specs_completades(self):
         total = 0
@@ -488,26 +516,35 @@ class Qualificacio(models.Model):
         return sorted(resultat, key=lambda d: (d["obj"].numero, d["obj"].nom))
 
     def specs_completades_mps(self):
-        ret = ""
-        for dades in self.percentatges_mps():
-            if dades["specs_total"]:
-                ret += "{} : {:.1f}/{:.0f} ({:.1f}%)<br>".format(
+        return format_html_join(
+            "",
+            "{} : {}<br>",
+            (
+                (
                     dades["nom"],
-                    dades["specs_done"],
-                    dades["specs_total"],
-                    round(
-                        100 * dades["specs_done"] / dades["specs_total"], 1
+                    "{:.1f}/{:.0f} ({:.1f}%)".format(
+                        dades["specs_done"],
+                        dades["specs_total"],
+                        round(
+                            100 * dades["specs_done"] / dades["specs_total"],
+                            1,
+                        ),
                     ),
                 )
-        return mark_safe(ret)
+                for dades in self.percentatges_mps()
+                if dades["specs_total"]
+            ),
+        )
 
     def specs_completades_mps_ponderat(self):
-        ret = ""
-        for dades in self.percentatges_mps():
-            ret += "{} : {:.1f}%<br>".format(
-                dades["nom"], dades["percentatge"]
-            )
-        return mark_safe(ret)
+        return format_html_join(
+            "",
+            "{} : {}%<br>",
+            (
+                (dades["nom"], "{:.1f}".format(dades["percentatge"]))
+                for dades in self.percentatges_mps()
+            ),
+        )
 
     def hores_completades_per_mps(self):
         return self._dades_mps_sprint()

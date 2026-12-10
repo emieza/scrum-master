@@ -259,8 +259,8 @@ class Command(BaseCommand):
                     spec, created = Spec.objects.update_or_create(
                         projecte=projecte,
                         ordre=spec_data["ordre"],
-                        nom=spec_data["nom"],
                         defaults={
+                            "nom": spec_data["nom"],
                             "descripcio": spec_data["descripcio"],
                             "hores_estimades": spec_data["hores"],
                         },

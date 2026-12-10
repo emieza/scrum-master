@@ -36,6 +36,13 @@
     }
   }
 
+  document.addEventListener("submit", function (event) {
+    var form = event.target.closest("[data-confirm]");
+    if (form && !window.confirm(form.getAttribute("data-confirm"))) {
+      event.preventDefault();
+    }
+  });
+
   document.addEventListener("click", function (event) {
     var opener = event.target.closest("[data-modal-open]");
     if (opener) {

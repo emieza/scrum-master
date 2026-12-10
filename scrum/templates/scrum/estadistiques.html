@@ -86,7 +86,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<script>
+<script nonce="{{ request.csp_nonce }}">
   UI.stickyHeader(document.getElementById("graella-estadistiques"));
 </script>
 {% endblock %}

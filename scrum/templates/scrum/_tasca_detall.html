@@ -29,7 +29,7 @@
 
       <div class="tab-panel" data-panel="descripcio">
         {% if spec.descripcio %}
-          <div class="rich-text">{{ spec.descripcio|safe }}</div>
+          <div class="rich-text">{{ spec.descripcio_html }}</div>
         {% else %}
           <p class="muted">Aquesta tasca no té descripció.</p>
         {% endif %}

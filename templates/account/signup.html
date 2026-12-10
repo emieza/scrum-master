@@ -42,7 +42,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<script>
+<script nonce="{{ request.csp_nonce }}">
   (function () {
     var email = document.getElementById("{{ form.email.id_for_label }}");
     if (!email) { return; }

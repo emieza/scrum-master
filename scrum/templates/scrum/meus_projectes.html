@@ -46,7 +46,7 @@
               <a class="btn small" title="Matriu de progrés dels taulers Kanban" href="{% url 'matriu_projecte' projecte.id %}">{% icon "grid" %}Seguiment</a>
               <a class="btn small" title="Qualifica el projecte" href="{% url 'qualifica_projecte' projecte.id %}">{% icon "check" %}Qualifica</a>
               <form method="post" action="{% url 'elimina_projecte' projecte.id %}"
-                    onsubmit="return confirm('Segur que vols eliminar aquest projecte?');">
+                    data-confirm="Segur que vols eliminar aquest projecte?">
                 {% csrf_token %}
                 <button class="btn small danger" type="submit" title="Elimina el projecte">{% icon "trash" %}Elimina</button>
               </form>

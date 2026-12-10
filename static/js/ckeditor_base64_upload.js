@@ -4,12 +4,22 @@
   }
   window.__ckeditorBase64UploadInstalled = true;
 
+  var MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+
   function Base64UploadAdapter(loader) {
     this.loader = loader;
   }
 
   Base64UploadAdapter.prototype.upload = function () {
     return this.loader.file.then(function (file) {
+      if (!file || (file.type && file.type.indexOf("image/") !== 0)) {
+        return Promise.reject(new Error("Només es permeten imatges."));
+      }
+      if (file.size > MAX_IMAGE_BYTES) {
+        return Promise.reject(
+          new Error("La imatge supera el límit de 2 MB.")
+        );
+      }
       return new Promise(function (resolve, reject) {
         var reader = new FileReader();
         reader.onload = function () {

@@ -20,7 +20,7 @@
             data-spec-nom="{{ spec.nom }}"
             data-spec-ordre="{{ spec.ordre }}"
             data-spec-hores="{{ spec.hores_estimades|stringformat:'g' }}"
-            data-spec-descripcio-html="{{ spec.descripcio }}">
+            data-spec-descripcio-html="{{ spec.descripcio_html|force_escape }}">
           <td>
             <span class="spec-drag-handle" title="Arrossega per reordenar">{% icon "grip" %}</span>
             {{ spec.ordre }}
@@ -66,7 +66,7 @@
             <td colspan="5">
               <details class="spec-descripcio">
                 <summary>Mostra la descripció</summary>
-                <div class="rich-text">{{ spec.descripcio|safe }}</div>
+                <div class="rich-text">{{ spec.descripcio_html }}</div>
               </details>
             </td>
           </tr>

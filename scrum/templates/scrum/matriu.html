@@ -70,7 +70,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<script>
+<script nonce="{{ request.csp_nonce }}">
   // Only the page scrolls up and down: the strip with the task numbers stays
   // under the top bar once the header has scrolled out (see UI.stickyHeader).
   UI.stickyHeader(document.getElementById("matriu"), ".col-num");

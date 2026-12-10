@@ -57,7 +57,7 @@
             Final: {{ projecte.final|date:"j \d\e F \d\e Y" }}
           </td>
           <td class="actions">
-            {% if user.is_authenticated %}
+            {% if projecte.pot_clonar %}
               <button type="button" class="btn small"
                       data-modal-open="modal-clonar"
                       data-clonar-projecte
@@ -121,7 +121,7 @@
 
 {% block extra_js %}
 {% if user.is_authenticated %}
-<script>
+<script nonce="{{ request.csp_nonce }}">
   document.addEventListener("DOMContentLoaded", function () {
     var modalElement = document.getElementById("modal-clonar");
     var form = document.getElementById("form-clonar");

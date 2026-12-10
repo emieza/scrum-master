@@ -32,7 +32,7 @@
 
     <section class="card" aria-labelledby="descripcio">
       <h2 id="descripcio">Descripció</h2>
-      <div class="rich-text">{{ projecte.descripcio|safe }}</div>
+      <div class="rich-text">{{ projecte.descripcio_html }}</div>
     </section>
 
     {% for sprint in projecte.sprints.all %}
@@ -120,7 +120,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<script>
+<script nonce="{{ request.csp_nonce }}">
   // Shows one panel of a kind ("comment-form" or "comment-container") at a
   // time and keeps the button's aria-expanded state in sync.
   function toggle_panel(prefix, classe, sprintId, specId) {
@@ -155,5 +155,17 @@
       toggle_read_comment('{{ toggled_comment.sprint_id|default:"backlog" }}', {{ toggled_comment.spec_id }});
     });
   {% endif %}
+
+  document.querySelectorAll("[data-comment-toggle]").forEach(function (boto) {
+    boto.addEventListener("click", function () {
+      var sprintId = boto.getAttribute("data-sprint-id");
+      var specId = boto.getAttribute("data-spec-id");
+      if (boto.getAttribute("data-comment-toggle") === "add") {
+        toggle_add_comment(sprintId, specId);
+      } else {
+        toggle_read_comment(sprintId, specId);
+      }
+    });
+  });
 </script>
 {% endblock %}
