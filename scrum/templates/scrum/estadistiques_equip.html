@@ -7,7 +7,7 @@
 <div class="page-header">
   <div class="titles">
     <p class="breadcrumb">
-      <a href="{% url 'projecte' projecte.id %}">{{ projecte.nom }}</a>
+      <a href="{% url 'projecte' projecte.id projecte.slug %}">{{ projecte.nom }}</a>
       {% if es_profe %}/ <a href="{% url 'estadistiques_projecte' projecte.id %}">Estadístiques</a>{% endif %}
     </p>
     <h1>{{ equip.nom }}</h1>

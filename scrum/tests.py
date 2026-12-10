@@ -461,7 +461,7 @@ class ScrumTests(TestCase):
         )
 
     def test_detall_projecte(self):
-        response = self.client.get(reverse("projecte", args=[self.projecte.id]))
+        response = self.client.get(reverse("projecte", args=[self.projecte.id, self.projecte.slug]))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Pantalla d&#x27;inici")
         self.assertContains(response, "Sprint 1")
@@ -474,7 +474,7 @@ class ScrumTests(TestCase):
             ordre=2,
             hores_estimades=3,
         )
-        response = self.client.get(reverse("projecte", args=[self.projecte.id]))
+        response = self.client.get(reverse("projecte", args=[self.projecte.id, self.projecte.slug]))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Resta del backlog")
 
@@ -1191,7 +1191,7 @@ class ScrumTests(TestCase):
         self.assertContains(response, "drive.google.com")
         self.assertContains(
             response,
-            reverse("projecte", args=[self.projecte.id]),
+            reverse("projecte", args=[self.projecte.id, self.projecte.slug]),
         )
 
     def test_videos_ordenats_per_data_d_inici_del_projecte(self):
@@ -1448,14 +1448,14 @@ class ScrumTests(TestCase):
         equip.membres.add(self.user)
         self.client.login(username="profe@example.cat", password="contrasenya123")
         response = self.client.get(reverse("els_meus_equips"))
-        self.assertContains(response, reverse("projecte", args=[self.projecte.id]))
+        self.assertContains(response, reverse("projecte", args=[self.projecte.id, self.projecte.slug]))
         self.assertContains(response, reverse("edita_equip", args=[equip.id]))
         self.assertContains(response, "Anar al projecte")
         self.assertContains(response, "Editar equip")
         self.assertNotContains(
             response,
             '<a href="{}">{}</a>'.format(
-                reverse("projecte", args=[self.projecte.id]), equip.nom
+                reverse("projecte", args=[self.projecte.id, self.projecte.slug]), equip.nom
             ),
         )
 
@@ -1644,7 +1644,7 @@ class ScrumTests(TestCase):
         self.client.login(username="profe@example.cat", password="contrasenya123")
         response = self.client.get(reverse("els_meus_projectes"))
         self.assertNotContains(response, "Go!")
-        self.assertContains(response, reverse("projecte", args=[self.projecte.id]))
+        self.assertContains(response, reverse("projecte", args=[self.projecte.id, self.projecte.slug]))
         self.assertContains(
             response, reverse("edita_projecte", args=[self.projecte.id])
         )
@@ -2854,3 +2854,44 @@ class ScrumTests(TestCase):
         response = self.client.get(reverse("projectes"))
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, "data-clonar-url")
+
+    def test_el_permalink_del_projecte_inclou_el_nom(self):
+        url = reverse(
+            "projecte", args=[self.projecte.id, self.projecte.slug]
+        )
+        self.assertEqual(
+            url, "/scrum/projecte/{}/projecte-de-prova".format(self.projecte.id)
+        )
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Projecte de prova")
+
+    def test_l_url_antiga_del_projecte_redirigeix_al_permalink(self):
+        response = self.client.get(
+            reverse("projecte_antic", args=[self.projecte.id])
+        )
+        self.assertRedirects(
+            response,
+            reverse(
+                "projecte", args=[self.projecte.id, self.projecte.slug]
+            ),
+            status_code=301,
+            fetch_redirect_response=False,
+        )
+
+    def test_un_slug_incorrecte_redirigeix_al_permalink_correcte(self):
+        response = self.client.get(
+            "/scrum/projecte/{}/slug-equivocat".format(self.projecte.id)
+        )
+        self.assertRedirects(
+            response,
+            reverse(
+                "projecte", args=[self.projecte.id, self.projecte.slug]
+            ),
+            status_code=301,
+            fetch_redirect_response=False,
+        )
+
+    def test_el_slug_del_projecte_sense_lletres_te_un_valor_de_reserva(self):
+        self.projecte.nom = "!!!"
+        self.assertEqual(self.projecte.slug, "projecte")

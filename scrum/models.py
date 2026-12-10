@@ -7,6 +7,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 from django.utils.html import format_html_join
+from django.utils.text import slugify
 from django.utils.safestring import mark_safe
 from django_ckeditor_5.fields import CKEditor5Field
 
@@ -190,6 +191,10 @@ class Projecte(models.Model):
 
     def __str__(self):
         return self.nom
+
+    @property
+    def slug(self):
+        return slugify(self.nom) or "projecte"
 
     @property
     def descripcio_html(self):

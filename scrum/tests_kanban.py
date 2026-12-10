@@ -508,7 +508,7 @@ class VistesTests(BaseKanban):
             self.assertEqual(consultes(nom), valor, nom)
 
     def test_el_projecte_enllaca_els_taulers(self):
-        resposta = self.client.get(reverse("projecte", args=[self.projecte.id]))
+        resposta = self.client.get(reverse("projecte", args=[self.projecte.id, self.projecte.slug]))
         self.assertContains(resposta, self.url("tauler"))
 
 

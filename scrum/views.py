@@ -268,10 +268,17 @@ def clona_projecte(request, id):
     return redirect("els_meus_projectes")
 
 
-def projecte(request, id):
+def projecte(request, id, slug=None):
     projecte = get_object_or_404(
         Projecte.objects.select_related("centre", "cicle"), pk=id
     )
+    if slug != projecte.slug:
+        return redirect(
+            "projecte",
+            id=projecte.id,
+            slug=projecte.slug,
+            permanent=True,
+        )
 
     toggled_comment = None
     if request.method == "POST":
@@ -290,13 +297,13 @@ def projecte(request, id):
             messages.error(
                 request, "No formes part de cap equip d'aquest projecte."
             )
-            return redirect("projecte", id=projecte.id)
+            return redirect("projecte", id=projecte.id, slug=projecte.slug)
 
         if esta_limitada(request, "feedback", 30, 3600):
             messages.error(
                 request, "Has enviat massa comentaris. Torna-ho a provar més tard."
             )
-            return redirect("projecte", id=projecte.id)
+            return redirect("projecte", id=projecte.id, slug=projecte.slug)
 
         hores_raw = request.POST.get("hores", "").strip()
         hores = None
@@ -309,14 +316,14 @@ def projecte(request, id):
                 messages.error(
                     request, "Les hores han de ser un nombre positiu."
                 )
-                return redirect("projecte", id=projecte.id)
+                return redirect("projecte", id=projecte.id, slug=projecte.slug)
 
         desc = request.POST.get("desc", "").strip()
         if len(desc) > 10000:
             messages.error(
                 request, "El comentari no pot superar els 10.000 caràcters."
             )
-            return redirect("projecte", id=projecte.id)
+            return redirect("projecte", id=projecte.id, slug=projecte.slug)
 
         SpecFeedback.objects.create(
             spec=spec,

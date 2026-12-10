@@ -9,7 +9,7 @@
 <div class="page-header">
   <div class="titles">
     <p class="breadcrumb">
-      <a href="{% url 'projecte' projecte.id %}">{{ projecte.nom }}</a> / Tauler Kanban
+      <a href="{% url 'projecte' projecte.id projecte.slug %}">{{ projecte.nom }}</a> / Tauler Kanban
     </p>
     <h1>{{ equip.nom }}</h1>
   </div>
@@ -23,7 +23,7 @@
     {% if es_profe %}
       <a class="btn" href="{% url 'matriu_projecte' projecte.id %}">{% icon "grid" %}Matriu de progrés</a>
     {% endif %}
-    <a class="btn" href="{% url 'projecte' projecte.id %}">{% icon "list" %}Descripció del projecte</a>
+    <a class="btn" href="{% url 'projecte' projecte.id projecte.slug %}">{% icon "list" %}Descripció del projecte</a>
   </div>
 </div>
 

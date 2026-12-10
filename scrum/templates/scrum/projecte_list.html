@@ -46,7 +46,7 @@
       {% for projecte in projectes %}
         <tr>
           <td>
-            <a class="title" href="{% url 'projecte' projecte.id %}">{{ projecte.nom }}</a>
+            <a class="title" href="{% url 'projecte' projecte.id projecte.slug %}">{{ projecte.nom }}</a>
           </td>
           <td>
             {{ projecte.cicle|default:"—" }}<br>

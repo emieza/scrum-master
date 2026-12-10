@@ -29,7 +29,7 @@
       {% for projecte in projectes %}
         <tr>
           <td>
-            <a class="title" href="{% url 'projecte' projecte.id %}">{{ projecte.nom }}</a>
+            <a class="title" href="{% url 'projecte' projecte.id projecte.slug %}">{{ projecte.nom }}</a>
           </td>
           <td>
             {{ projecte.cicle|default:"—" }}<br>
@@ -41,7 +41,7 @@
           </td>
           <td class="actions">
             <div class="icon-actions">
-              <a class="btn small" title="Visualitza el projecte" href="{% url 'projecte' projecte.id %}">{% icon "eye" %}Visualitza</a>
+              <a class="btn small" title="Visualitza el projecte" href="{% url 'projecte' projecte.id projecte.slug %}">{% icon "eye" %}Visualitza</a>
               <a class="btn small" title="Edita el projecte" href="{% url 'edita_projecte' projecte.id %}">{% icon "edit" %}Edita</a>
               <a class="btn small" title="Matriu de progrés dels taulers Kanban" href="{% url 'matriu_projecte' projecte.id %}">{% icon "grid" %}Seguiment</a>
               <a class="btn small" title="Qualifica el projecte" href="{% url 'qualifica_projecte' projecte.id %}">{% icon "check" %}Qualifica</a>

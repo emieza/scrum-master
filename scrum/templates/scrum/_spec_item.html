@@ -42,7 +42,7 @@
             {% icon "plus" %}Afegir comentari
           </button>
           <div class="comment-form" id="comment-form-{{ clau }}-{{ spec.id }}" hidden>
-            <form method="post" action="{% url 'projecte' projecte.id %}#sprint-{{ clau }}-spec-{{ spec.id }}">
+            <form method="post" action="{% url 'projecte' projecte.id projecte.slug %}#sprint-{{ clau }}-spec-{{ spec.id }}">
               {% csrf_token %}
               <input type="hidden" name="sprint_id" value="{{ sprint_id|default:'' }}">
               <input type="hidden" name="spec_id" value="{{ spec.id }}">

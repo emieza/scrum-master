@@ -6,7 +6,6 @@ urlpatterns = [
     path("", views.index, name="home"),
     path("scrum/projecte", views.index, name="projectes"),
     path("scrum/projectes", views.index, name="projectes2"),
-    path("scrum/projecte/<int:id>", views.projecte, name="projecte"),
     path(
         "scrum/projectes/<int:id>/clona",
         views.clona_projecte,
@@ -184,5 +183,15 @@ urlpatterns = [
         "scrum/tasques-bloquejades",
         views_kanban.tasques_bloquejades,
         name="tasques_bloquejades",
+    ),
+    path(
+        "scrum/projecte/<int:id>",
+        views.projecte,
+        name="projecte_antic",
+    ),
+    path(
+        "scrum/projecte/<int:id>/<slug:slug>",
+        views.projecte,
+        name="projecte",
     ),
 ]

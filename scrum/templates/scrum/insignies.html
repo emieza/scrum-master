@@ -6,7 +6,7 @@
 {% block content %}
 <div class="page-header">
   <div class="titles">
-    <p class="breadcrumb"><a href="{% url 'projecte' projecte.id %}">{{ projecte.nom }}</a> / Insígnies</p>
+    <p class="breadcrumb"><a href="{% url 'projecte' projecte.id projecte.slug %}">{{ projecte.nom }}</a> / Insígnies</p>
     <h1>Insígnies de treball en equip</h1>
     <p class="muted">
       No hi ha classificació ni podi: les insígnies premien com es reparteix la feina,
