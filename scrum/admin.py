@@ -150,9 +150,13 @@ class ProjecteAdmin(SortableAdminBase, admin.ModelAdmin):
                 total += spec.hores_estimades or 0
         return format_html_join(
             "",
-            "{}: {:.0f} ({:.0f}%)<br>\n",
+            "{}: {} ({}%)<br>\n",
             (
-                (mp, hores, 100 * hores / total if total else 0)
+                (
+                    mp,
+                    "{:.0f}".format(hores),
+                    "{:.0f}".format(100 * hores / total if total else 0),
+                )
                 for mp, hores in res.items()
             ),
         )
