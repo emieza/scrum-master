@@ -674,6 +674,10 @@ def _projecte_form(request, projecte=None):
             "estadistiques_visibles": projecte.estadistiques_visibles,
         }
     errors = []
+    admins_seleccionats = (
+        list(projecte.admins.order_by("email")) if projecte is not None else []
+    )
+    admins_ids = None
 
     if request.method == "POST":
         for camp in ("nom", "descripcio", "centre", "cicle", "inici", "final"):
@@ -722,6 +726,32 @@ def _projecte_form(request, projecte=None):
         if not dades["nom"]:
             errors.append("El nom del projecte és obligatori.")
 
+        if es_edicio and "admins_presents" in request.POST:
+            admins_ids = []
+            for valor in request.POST.getlist("admins"):
+                try:
+                    admins_ids.append(int(valor))
+                except (TypeError, ValueError):
+                    continue
+            admins_ids = list(dict.fromkeys(admins_ids))
+            admins_seleccionats = list(
+                User.objects.filter(pk__in=admins_ids).order_by("email")
+            )
+            if not admins_ids:
+                errors.append(
+                    "El projecte ha de tenir com a mínim un administrador."
+                )
+            else:
+                usuaris = User.objects.filter(pk__in=admins_ids)
+                if usuaris.count() != len(admins_ids):
+                    errors.append(
+                        "Hi ha administradors del projecte que no són vàlids."
+                    )
+                elif usuaris.filter(is_active=False).exists():
+                    errors.append(
+                        "Els administradors del projecte han de ser usuaris actius."
+                    )
+
         if not errors:
             if projecte is None:
                 projecte = Projecte.objects.create(
@@ -746,6 +776,8 @@ def _projecte_form(request, projecte=None):
                 projecte.insignies_visibles = dades["insignies_visibles"]
                 projecte.estadistiques_visibles = dades["estadistiques_visibles"]
                 projecte.save()
+                if admins_ids is not None:
+                    projecte.admins.set(admins_seleccionats)
                 missatge = "Projecte «{}» actualitzat correctament.".format(
                     projecte.nom
                 )
@@ -790,6 +822,7 @@ def _projecte_form(request, projecte=None):
             "projecte": projecte,
             "dades": dades,
             "errors": errors,
+            "admins_seleccionats": admins_seleccionats,
             "sprints": projecte.sprints.all() if projecte else [],
             "sprint_inici": avui.isoformat(),
             "sprint_final": (avui + datetime.timedelta(days=7)).isoformat(),
@@ -1349,10 +1382,10 @@ def cerca_usuaris(request):
     if len(terme) >= 3:
         usuaris = User.objects.filter(
             is_active=True,
-            is_staff=False,
-            is_superuser=False,
             email__iexact=terme,
         )
+        if request.GET.get("admin") != "1":
+            usuaris = usuaris.filter(is_staff=False, is_superuser=False)
         if request.user.centre_id:
             usuaris = usuaris.filter(centre_id=request.user.centre_id)
         else:
