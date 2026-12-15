@@ -86,6 +86,29 @@
     <span>Mostra les estadístiques a l'alumnat: cadascú, les del seu equip (el professorat les veu sempre)</span>
   </label>
 
+  {% if projecte %}
+    <h2 class="card-title">Administradors del projecte</h2>
+    <input type="hidden" name="admins_presents" value="1">
+    <div id="admins-seleccionats" class="chips selected-chips">
+      {% for admin in admins_seleccionats %}
+        <span class="chip removable">
+          {{ admin.email }}
+          <input type="hidden" name="admins" value="{{ admin.id }}">
+          <button type="button" class="chip-remove" aria-label="Treu {{ admin.email }}">×</button>
+        </span>
+      {% endfor %}
+    </div>
+
+    <div class="field">
+      <label for="cerca-admins-email">Cerca usuari per email</label>
+      <input class="input" type="text" id="cerca-admins-email" autocomplete="off" inputmode="email" aria-describedby="cerca-admins-ajuda">
+      <p id="cerca-admins-ajuda" class="hint">
+        Els usuaris només apareixeran quan la cerca coincideixi amb un únic correu.
+      </p>
+    </div>
+    <ul id="cerca-admins-resultats" class="suggestion-list" hidden></ul>
+  {% endif %}
+
   <button class="btn primary" type="submit">
     {% icon "save" %}{% if projecte %}Desa els canvis{% else %}Crea el projecte{% endif %}
   </button>
@@ -385,6 +408,132 @@
       temporitzador = setTimeout(function () {
         cerca(terme);
       }, 250);
+    });
+
+    input.addEventListener("blur", function () {
+      setTimeout(netejaResultats, 150);
+    });
+  })();
+
+  (function () {
+    var input = document.getElementById("cerca-admins-email");
+    if (!input) {
+      return;
+    }
+
+    var seleccionats = document.getElementById("admins-seleccionats");
+    var resultats = document.getElementById("cerca-admins-resultats");
+    var ajuda = document.getElementById("cerca-admins-ajuda");
+    var ajudaBase = ajuda.textContent.trim();
+    var temporitzador = null;
+    var peticio = 0;
+
+    seleccionats.addEventListener("click", function (event) {
+      var boto = event.target.closest(".chip-remove");
+      if (boto) {
+        boto.closest(".chip").remove();
+      }
+    });
+
+    function netejaResultats() {
+      resultats.innerHTML = "";
+      resultats.hidden = true;
+      ajuda.textContent = ajudaBase;
+    }
+
+    function afegeixAdmin(usuari) {
+      var existent = seleccionats.querySelector(
+        'input[name="admins"][value="' + usuari.id + '"]'
+      );
+      if (!existent) {
+        var chip = document.createElement("span");
+        chip.className = "chip removable";
+        chip.appendChild(document.createTextNode(usuari.email));
+
+        var hidden = document.createElement("input");
+        hidden.type = "hidden";
+        hidden.name = "admins";
+        hidden.value = usuari.id;
+        chip.appendChild(hidden);
+
+        var close = document.createElement("button");
+        close.type = "button";
+        close.className = "chip-remove";
+        close.textContent = "×";
+        close.setAttribute("aria-label", "Treu " + usuari.email);
+        chip.appendChild(close);
+
+        seleccionats.appendChild(chip);
+      }
+
+      input.value = "";
+      netejaResultats();
+      input.focus();
+    }
+
+    function mostraResultats(usuaris) {
+      resultats.innerHTML = "";
+
+      if (usuaris.length === 1) {
+        var usuari = usuaris[0];
+        var item = document.createElement("li");
+        item.className = "suggestion-item";
+        item.textContent = usuari.email;
+        if (usuari.nom && usuari.nom !== usuari.email) {
+          item.textContent += " · " + usuari.nom;
+        }
+        item.addEventListener("click", function () {
+          afegeixAdmin(usuari);
+        });
+        resultats.appendChild(item);
+        resultats.hidden = false;
+        ajuda.textContent = "Fes clic per afegir aquest usuari.";
+      } else {
+        resultats.hidden = true;
+        ajuda.textContent = ajudaBase;
+      }
+    }
+
+    function cerca(terme) {
+      var actual = ++peticio;
+      fetch("{% url 'cerca_usuaris' %}?admin=1&q=" + encodeURIComponent(terme))
+        .then(function (response) {
+          return response.json();
+        })
+        .then(function (data) {
+          if (actual !== peticio) {
+            return;
+          }
+          mostraResultats(data.results || []);
+        })
+        .catch(function () {
+          if (actual === peticio) {
+            mostraResultats([]);
+          }
+        });
+    }
+
+    input.addEventListener("input", function () {
+      var terme = input.value.trim();
+      clearTimeout(temporitzador);
+      if (!terme) {
+        netejaResultats();
+        return;
+      }
+      temporitzador = setTimeout(function () {
+        cerca(terme);
+      }, 250);
+    });
+
+    input.addEventListener("keydown", function (event) {
+      if (event.key !== "Enter") {
+        return;
+      }
+      event.preventDefault();
+      var item = resultats.querySelector(".suggestion-item");
+      if (item) {
+        item.click();
+      }
     });
 
     input.addEventListener("blur", function () {

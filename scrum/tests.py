@@ -1741,6 +1741,114 @@ class ScrumTests(TestCase):
         self.assertEqual(self.projecte.inici, datetime.date(2026, 3, 1))
         self.assertEqual(self.projecte.final, datetime.date(2026, 4, 1))
 
+    def test_edita_projecte_mostra_el_cercador_d_administradors(self):
+        self.client.login(username="profe@example.cat", password="contrasenya123")
+        response = self.client.get(
+            reverse("edita_projecte", args=[self.projecte.id])
+        )
+        self.assertContains(response, 'id="admins-seleccionats"')
+        self.assertContains(
+            response, 'name="admins" value="{}"'.format(self.user.id)
+        )
+        self.assertContains(response, 'id="cerca-admins-email"')
+        self.assertContains(response, 'id="cerca-admins-resultats"')
+        self.assertContains(response, reverse("cerca_usuaris"))
+        self.assertContains(response, 'name="admins_presents"')
+
+    def test_edita_projecte_afegeix_i_treu_administradors(self):
+        altre = User.objects.create_user(
+            username="altre",
+            email="altre@example.cat",
+            password="contrasenya123",
+        )
+        self.client.login(username="profe@example.cat", password="contrasenya123")
+        url = reverse("edita_projecte", args=[self.projecte.id])
+        dades = {
+            "nom": self.projecte.nom,
+            "descripcio": self.projecte.descripcio,
+            "centre": str(self.centre.pk),
+            "cicle": str(self.cicle.pk),
+            "inici": "2026-03-01",
+            "final": "2026-04-01",
+            "admins_presents": "1",
+            "admins": [str(self.user.pk), str(altre.pk)],
+        }
+        response = self.client.post(url, dades)
+        self.assertRedirects(response, reverse("els_meus_projectes"))
+        self.assertEqual(
+            set(self.projecte.admins.values_list("pk", flat=True)),
+            {self.user.pk, altre.pk},
+        )
+
+        dades["admins"] = [str(self.user.pk)]
+        response = self.client.post(url, dades)
+        self.assertRedirects(response, reverse("els_meus_projectes"))
+        self.assertEqual(
+            list(self.projecte.admins.values_list("pk", flat=True)),
+            [self.user.pk],
+        )
+
+    def test_edita_projecte_valida_els_administradors(self):
+        self.client.login(username="profe@example.cat", password="contrasenya123")
+        url = reverse("edita_projecte", args=[self.projecte.id])
+        dades = {
+            "nom": self.projecte.nom,
+            "descripcio": self.projecte.descripcio,
+            "centre": str(self.centre.pk),
+            "cicle": str(self.cicle.pk),
+            "inici": "2026-03-01",
+            "final": "2026-04-01",
+            "admins_presents": "1",
+            "admins": [],
+        }
+        response = self.client.post(url, dades)
+        self.assertContains(
+            response, "El projecte ha de tenir com a mínim un administrador."
+        )
+        self.assertEqual(
+            list(self.projecte.admins.values_list("pk", flat=True)),
+            [self.user.pk],
+        )
+
+        dades["admins"] = ["999999"]
+        response = self.client.post(url, dades)
+        self.assertContains(
+            response, "Hi ha administradors del projecte que no són vàlids."
+        )
+
+        staff = User.objects.create_user(
+            username="staff",
+            email="staff@example.cat",
+            password="contrasenya123",
+            is_staff=True,
+        )
+        dades["admins"] = [str(staff.pk)]
+        response = self.client.post(url, dades)
+        self.assertRedirects(response, reverse("els_meus_projectes"))
+        self.assertEqual(
+            list(self.projecte.admins.values_list("pk", flat=True)),
+            [staff.pk],
+        )
+
+    def test_edita_projecte_sense_camp_admins_conserva_els_administradors(self):
+        self.client.login(username="profe@example.cat", password="contrasenya123")
+        response = self.client.post(
+            reverse("edita_projecte", args=[self.projecte.id]),
+            {
+                "nom": self.projecte.nom,
+                "descripcio": self.projecte.descripcio,
+                "centre": str(self.centre.pk),
+                "cicle": str(self.cicle.pk),
+                "inici": "2026-03-01",
+                "final": "2026-04-01",
+            },
+        )
+        self.assertRedirects(response, reverse("els_meus_projectes"))
+        self.assertEqual(
+            list(self.projecte.admins.values_list("pk", flat=True)),
+            [self.user.pk],
+        )
+
     def test_edita_projecte_mostra_la_seccio_de_sprints(self):
         self.client.login(username="profe@example.cat", password="contrasenya123")
         response = self.client.get(
@@ -2495,6 +2603,22 @@ class ScrumTests(TestCase):
         resultats = response.json()["results"]
         self.assertEqual(len(resultats), 1)
         self.assertEqual(resultats[0]["email"], unica.email)
+
+    def test_cerca_usuaris_amb_admin_inclou_usuaris_amb_permisos(self):
+        staff = User.objects.create_user(
+            username="staff",
+            email="staff@example.cat",
+            password="contrasenya123",
+            is_staff=True,
+        )
+        self.client.login(username="profe@example.cat", password="contrasenya123")
+        response = self.client.get(
+            reverse("cerca_usuaris"), {"q": staff.email, "admin": "1"}
+        )
+        self.assertEqual(response.status_code, 200)
+        resultats = response.json()["results"]
+        self.assertEqual(len(resultats), 1)
+        self.assertEqual(resultats[0]["email"], staff.email)
 
     def test_cerca_usuaris_amaga_emails_amb_mes_duna_coincidencia(self):
         User.objects.create_user(
