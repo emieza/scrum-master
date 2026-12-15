@@ -1,5 +1,6 @@
 import datetime
 
+from allauth.account.models import EmailAddress
 from django.contrib.auth.models import Group
 from django.core.management.base import BaseCommand
 
@@ -18,6 +19,16 @@ from scrum.models import (
     Sprint,
     User,
 )
+
+
+def _verifica_correu(user):
+    address, _ = EmailAddress.objects.get_or_create(
+        user=user,
+        email=user.email.lower(),
+        defaults={"verified": True},
+    )
+    address.set_verified()
+    address.set_as_primary(conditional=True)
 
 
 class Command(BaseCommand):
@@ -89,6 +100,7 @@ class Command(BaseCommand):
         if created:
             admin.set_password("admin12345")
             admin.save()
+        _verifica_correu(admin)
 
         profe, created = User.objects.get_or_create(
             email="profe@scrummaster.local",
@@ -102,6 +114,7 @@ class Command(BaseCommand):
         if created:
             profe.set_password("profe12345")
             profe.save()
+        _verifica_correu(profe)
         profe.groups.add(groups["profes"])
         centre.admins.add(profe, admin)
 
@@ -121,6 +134,7 @@ class Command(BaseCommand):
             if created:
                 alumne.set_password("alumne12345")
                 alumne.save()
+            _verifica_correu(alumne)
             alumne.groups.add(groups["alumnes"])
             alumnes.append(alumne)
 
