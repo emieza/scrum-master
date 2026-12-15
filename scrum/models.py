@@ -290,6 +290,10 @@ class Equip(models.Model):
         verbose_name="enllaç del vídeo",
         help_text="Enllaç de YouTube o d'una altra plataforma de vídeo.",
     )
+    data_creacio = models.DateField(
+        default=datetime.date.today,
+        verbose_name="data de creació",
+    )
 
     def __str__(self):
         return self.nom

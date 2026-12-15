@@ -520,6 +520,45 @@ class ScrumTests(TestCase):
         )
         self.assertRedirects(response, reverse("home"))
 
+    def test_login_superusuari_sense_correu_verificat(self):
+        admin = User.objects.create_superuser(
+            username="admin",
+            email="admin@example.cat",
+            password="contrasenya123",
+        )
+        with patch("django.core.mail.message.EmailMessage.send") as send:
+            response = self.client.post(
+                reverse("account_login"),
+                {"login": "admin@example.cat", "password": "contrasenya123"},
+            )
+        self.assertRedirects(response, reverse("home"))
+        send.assert_not_called()
+        address = EmailAddress.objects.get(user=admin, email="admin@example.cat")
+        self.assertTrue(address.verified)
+
+    def test_login_superusuari_amb_correu_pendent_de_verificar(self):
+        admin = User.objects.create_superuser(
+            username="admin",
+            email="admin@example.cat",
+            password="contrasenya123",
+        )
+        EmailAddress.objects.create(
+            user=admin,
+            email="admin@example.cat",
+            primary=True,
+            verified=False,
+        )
+        with patch("django.core.mail.message.EmailMessage.send") as send:
+            response = self.client.post(
+                reverse("account_login"),
+                {"login": "admin@example.cat", "password": "contrasenya123"},
+            )
+        self.assertRedirects(response, reverse("home"))
+        send.assert_not_called()
+        self.assertTrue(
+            EmailAddress.objects.get(user=admin, email="admin@example.cat").verified
+        )
+
     def test_registre_amb_email_qualsevol(self):
         response = self.client.post(
             reverse("account_signup"),
@@ -2895,3 +2934,104 @@ class ScrumTests(TestCase):
     def test_el_slug_del_projecte_sense_lletres_te_un_valor_de_reserva(self):
         self.projecte.nom = "!!!"
         self.assertEqual(self.projecte.slug, "projecte")
+
+    def test_admin_desa_projecte_amb_spec_extra_buida(self):
+        admin = User.objects.create_superuser(
+            username="admin",
+            email="admin@example.cat",
+            password="contrasenya123",
+        )
+        self.client.force_login(admin)
+        inici = self.projecte.inici.isoformat()
+        final = self.projecte.final.isoformat()
+        sprint_inici = self.sprint.inici.isoformat()
+        sprint_final = self.sprint.final.isoformat()
+        data = {
+            "_save": "Desa",
+            "nom": "Projecte de prova actualitzat",
+            "descripcio": "<p>Descripció</p>",
+            "centre": str(self.centre.pk),
+            "admins": [str(self.user.pk)],
+            "inici": inici,
+            "final": final,
+            "cicle": str(self.cicle.pk),
+            "insignies_visibles": "True",
+            "estadistiques_visibles": "True",
+            "sprints-TOTAL_FORMS": "2",
+            "sprints-INITIAL_FORMS": "1",
+            "sprints-MIN_NUM_FORMS": "0",
+            "sprints-MAX_NUM_FORMS": "1000",
+            "sprints-0-nom": self.sprint.nom,
+            "sprints-0-inici": sprint_inici,
+            "sprints-0-final": sprint_final,
+            "sprints-0-id": str(self.sprint.pk),
+            "sprints-0-projecte": str(self.projecte.pk),
+            "sprints-0-DELETE": "",
+            "sprints-1-nom": "",
+            "sprints-1-inici": "",
+            "sprints-1-final": "",
+            "sprints-1-id": "",
+            "sprints-1-projecte": str(self.projecte.pk),
+            "sprints-1-DELETE": "",
+            "specs-TOTAL_FORMS": "2",
+            "specs-INITIAL_FORMS": "1",
+            "specs-MIN_NUM_FORMS": "0",
+            "specs-MAX_NUM_FORMS": "1000",
+            "specs-0-nom": self.spec.nom,
+            "specs-0-ordre": str(self.spec.ordre),
+            "specs-0-mp": [str(self.mp.pk)],
+            "specs-0-hores_estimades": str(self.spec.hores_estimades),
+            "specs-0-sprints": [str(self.sprint.pk)],
+            "specs-0-descripcio": "",
+            "specs-0-id": str(self.spec.pk),
+            "specs-0-projecte": str(self.projecte.pk),
+            "specs-0-DELETE": "",
+            "specs-1-nom": "",
+            "specs-1-ordre": "0",
+            "specs-1-mp": [""],
+            "specs-1-hores_estimades": "0.0",
+            "specs-1-sprints": [""],
+            "specs-1-descripcio": "<p>&nbsp;</p>",
+            "specs-1-id": "",
+            "specs-1-projecte": str(self.projecte.pk),
+            "specs-1-DELETE": "",
+        }
+        response = self.client.post(
+            reverse("admin:scrum_projecte_change", args=[self.projecte.pk]),
+            data,
+        )
+        self.assertEqual(response.status_code, 302)
+        self.projecte.refresh_from_db()
+        self.assertEqual(
+            self.projecte.nom, "Projecte de prova actualitzat"
+        )
+        self.assertEqual(self.projecte.specs.count(), 1)
+        self.assertEqual(self.projecte.sprints.count(), 1)
+
+    def test_equip_data_creacio_per_defecte(self):
+        equip = Equip.objects.create(nom="Equip amb data", projecte=self.projecte)
+        self.assertEqual(equip.data_creacio, datetime.date.today())
+
+    def test_admin_llista_equips_ordenada_per_data_creacio_descendent(self):
+        admin = User.objects.create_superuser(
+            username="admin",
+            email="admin@example.cat",
+            password="contrasenya123",
+        )
+        self.client.force_login(admin)
+        antic = Equip.objects.create(
+            nom="Equip antic",
+            projecte=self.projecte,
+            data_creacio=datetime.date(2024, 1, 15),
+        )
+        recent = Equip.objects.create(
+            nom="Equip recent",
+            projecte=self.projecte,
+            data_creacio=datetime.date(2024, 3, 20),
+        )
+        response = self.client.get(reverse("admin:scrum_equip_changelist"))
+        self.assertEqual(response.status_code, 200)
+        resultats = list(response.context["cl"].result_list)
+        self.assertEqual(
+            [equip.pk for equip in resultats], [recent.pk, antic.pk]
+        )

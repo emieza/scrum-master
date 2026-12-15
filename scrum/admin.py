@@ -64,6 +64,14 @@ class ProjecteAutocompleteSelectMultiple(AutocompleteSelectMultiple):
             url = "{}?{}".format(url, urlencode({"projecte_id": self.projecte_id}))
         return url
 
+    def value_from_datadict(self, data, files, name):
+        values = super().value_from_datadict(data, files, name)
+        if values is None:
+            return []
+        if isinstance(values, str):
+            return [] if values == "" else values
+        return [value for value in values if value != ""]
+
 
 class SpecInline(SortableStackedInline):
     model = Spec
@@ -245,10 +253,11 @@ class SpecAdmin(admin.ModelAdmin):
 
 class EquipAdmin(admin.ModelAdmin):
     model = Equip
-    list_display = ("nom", "projecte", "link_video", "show_membres")
+    list_display = ("nom", "projecte", "show_membres", "data_creacio" )
     list_filter = ("projecte",)
     search_fields = ("nom", "projecte__nom", "membres__email")
     filter_horizontal = ("membres",)
+    ordering = ("-data_creacio", "-id")
 
     def show_membres(self, obj):
         return format_html_join(

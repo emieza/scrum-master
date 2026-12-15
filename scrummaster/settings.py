@@ -131,6 +131,7 @@ ACCOUNT_RATE_LIMITS = {
     "reset_password": "20/m/ip,5/m/key",
 }
 
+ACCOUNT_ADAPTER = "scrum.adapters.AccountAdapter"
 SOCIALACCOUNT_ADAPTER = "scrum.adapters.SocialAccountAdapter"
 SOCIALACCOUNT_AUTO_SIGNUP = True
 SOCIALACCOUNT_EMAIL_VERIFICATION = "mandatory"
