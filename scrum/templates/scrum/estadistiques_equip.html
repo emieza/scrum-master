@@ -110,26 +110,65 @@
   </section>
 
   {% if temps %}
-    <section class="card stat-card">
-      <h2>{% if per_sprints %}Feina finalitzada a cada sprint{% else %}Feina finalitzada cada setmana{% endif %}</h2>
-      <div class="week-chart">
-        {% for columna in temps %}
-          <div class="week-col{% if columna.actual %} actual{% endif %}" role="img" aria-label="{{ columna.resum }}" title="{{ columna.resum }}">
-            <div class="week-total">{{ columna.text_fet }}</div>
-            <div class="week-stack">
-              {% for part in columna.parts %}
-                <div class="week-part {{ part.classe }}" style="height: {{ part.alt|stringformat:'s' }}%" title="{{ part.nom }}: {{ part.text }}">{{ part.text }}</div>
-              {% endfor %}
-              {% if columna.marca %}
-                <span class="week-plan" style="bottom: {{ columna.marca|stringformat:'s' }}%"></span>
-              {% endif %}
-            </div>
-            <div class="week-label">{{ columna.nom }}</div>
-            {% if columna.dates %}<div class="week-label muted">{{ columna.dates }}</div>{% endif %}
+    {# Finished work over time: by sprint (or week) and, with the switch, by day. #}
+    <section class="card stat-card" id="temps">
+      <div class="stat-card-head">
+        <h2 data-titol>{% if per_sprints %}Feina finalitzada a cada sprint{% else %}Feina finalitzada cada setmana{% endif %}</h2>
+        {% if dies %}
+          <div class="step-switch" role="group" aria-label="Agrupa la feina finalitzada">
+            <button type="button" class="btn tiny" data-pas="temps" aria-pressed="true"
+                    data-titol="{% if per_sprints %}Feina finalitzada a cada sprint{% else %}Feina finalitzada cada setmana{% endif %}">{% if per_sprints %}Sprints{% else %}Setmanes{% endif %}</button>
+            <button type="button" class="btn tiny" data-pas="dies" aria-pressed="false"
+                    data-titol="Feina finalitzada cada dia">Dies</button>
           </div>
-        {% endfor %}
+        {% endif %}
       </div>
-      <p class="muted week-note">
+      {# Whose each colour of the columns is; by day, also what the grey behind a column is. That one goes first, so the names stay where they are when it comes and goes. #}
+      <ul class="stat-legend">
+        {% if dies %}<li data-de="dies" hidden><span class="stat-key weekend" aria-hidden="true"></span>Cap de setmana</li>{% endif %}
+        {% for persona in mostrats %}
+          <li><span class="stat-key {{ persona.classe }}" aria-hidden="true"></span>{{ persona.nom }}</li>
+        {% endfor %}
+        {% if altres %}<li><span class="stat-key who-staff" aria-hidden="true"></span>Professorat i exmembres</li>{% endif %}
+      </ul>
+      {# Both charts take the same place, so the card is as tall one way as the other. #}
+      <div class="time-charts">
+        <div class="week-chart" data-grafic="temps">
+          {% for columna in temps %}
+            <div class="week-col{% if columna.actual %} actual{% endif %}" role="img" aria-label="{{ columna.resum }}" title="{{ columna.resum }}">
+              <div class="week-total">{{ columna.text_fet }}</div>
+              <div class="week-stack">
+                {% for part in columna.parts %}
+                  <div class="week-part {{ part.classe }}" style="height: {{ part.alt|stringformat:'s' }}%" title="{{ part.nom }}: {{ part.text }}">{{ part.text }}</div>
+                {% endfor %}
+                {% if columna.marca %}
+                  <span class="week-plan" style="bottom: {{ columna.marca|stringformat:'s' }}%"></span>
+                {% endif %}
+              </div>
+              <div class="week-label">{{ columna.nom }}</div>
+              {% if columna.dates %}<div class="week-label muted">{{ columna.dates }}</div>{% endif %}
+            </div>
+          {% endfor %}
+        </div>
+        {% if dies %}
+          <div class="week-chart days off" data-grafic="dies">
+            {% for columna in dies %}
+              <div class="week-col{% if columna.cap_de_setmana %} weekend{% endif %}" role="img" aria-label="{{ columna.resum }}" title="{{ columna.resum }}">
+                <div class="week-total">{{ columna.text_fet }}</div>
+                <div class="week-stack">
+                  {% for part in columna.parts %}
+                    <div class="week-part {{ part.classe }}" style="height: {{ part.alt|stringformat:'s' }}%">{{ part.text }}</div>
+                  {% endfor %}
+                </div>
+                <div class="week-label"><span class="turned{% if columna.datat %} dated{% endif %}">{{ columna.nom }}</span></div>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+      {# The notes share their place too, so the card does not move when the switch is used. #}
+      <div class="time-notes">
+      <p class="muted week-note" data-nota="temps">
         {% if per_sprints %}
           Cada columna és un sprint, i hi surt la feina que es va finalitzar entre les seves dates.
           La línia discontínua és la feina planificada per a aquell sprint.
@@ -138,18 +177,26 @@
         {% endif %}
         Compta la feina que ara està finalitzada.
       </p>
+      {% if dies %}
+        <p class="muted week-note off" data-nota="dies">
+          Cada columna és un dia, de les últimes quatre setmanes com a màxim.
+          Compta la feina que ara està finalitzada.
+        </p>
+      {% endif %}
+      </div>
     </section>
   {% endif %}
 
   <section class="card stat-card">
     <h2>Per mòdul professional</h2>
     <p class="muted">Una spec de dos mòduls compta a tots dos.</p>
+    {# What is not a person goes first: the legend is set to the right, so the names are where they are in the card above. #}
     <ul class="stat-legend">
+      <li><span class="stat-key seg-none" aria-hidden="true"></span>Sense finalitzar</li>
       {% for persona in mostrats %}
         <li><span class="stat-key {{ persona.classe }}" aria-hidden="true"></span>{{ persona.nom }}</li>
       {% endfor %}
       {% if altres %}<li><span class="stat-key who-staff" aria-hidden="true"></span>Professorat i exmembres</li>{% endif %}
-      <li><span class="stat-key seg-none" aria-hidden="true"></span>Sense finalitzar</li>
     </ul>
     {% for fila in moduls %}
       <div class="stat-row">
@@ -210,4 +257,43 @@
   </section>
 {% endfor %}
 {% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // The switch of the finished work: by sprint (or week) or by day. One chart
+  // fades out as the other comes in, and the choice is kept while the tab is open.
+  (function () {
+    var card = document.getElementById("temps");
+    var buttons = card ? card.querySelectorAll("[data-pas]") : [];
+    if (!buttons.length) {
+      return;
+    }
+    function show(pas) {
+      buttons.forEach(function (button) {
+        var on = button.dataset.pas === pas;
+        button.setAttribute("aria-pressed", String(on));
+        if (on) {
+          card.querySelector("h2[data-titol]").textContent = button.dataset.titol;
+        }
+      });
+      card.querySelectorAll("[data-grafic]").forEach(function (chart) {
+        chart.classList.toggle("off", chart.dataset.grafic !== pas);
+      });
+      card.querySelectorAll("[data-nota]").forEach(function (note) {
+        note.classList.toggle("off", note.dataset.nota !== pas);
+      });
+      card.querySelectorAll("[data-de]").forEach(function (el) {
+        el.hidden = el.dataset.de !== pas;
+      });
+      try { sessionStorage.setItem("estadistiques-pas", pas); } catch (e) { /* No storage: not kept. */ }
+    }
+    buttons.forEach(function (button) {
+      button.addEventListener("click", function () { show(button.dataset.pas); });
+    });
+    try {
+      if (sessionStorage.getItem("estadistiques-pas") === "dies") { show("dies"); }
+    } catch (e) { /* No storage: the default. */ }
+  })();
+</script>
 {% endblock %}
