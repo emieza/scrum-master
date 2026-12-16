@@ -28,7 +28,7 @@ class SecurityHeadersMiddleware:
                     "connect-src 'self'",
                     "object-src 'none'",
                     "base-uri 'self'",
-                    "form-action 'self'",
+                    "form-action 'self' https://accounts.google.com https://login.microsoftonline.com https://github.com",
                     "frame-ancestors 'none'",
                 ]
             ),

@@ -2985,6 +2985,9 @@ class ScrumTests(TestCase):
         self.assertIn("script-src 'self' 'nonce-", csp)
         self.assertNotIn("script-src 'self' 'unsafe-inline'", csp)
         self.assertIn("frame-ancestors 'none'", csp)
+        self.assertIn("https://accounts.google.com", csp)
+        self.assertIn("https://login.microsoftonline.com", csp)
+        self.assertIn("https://github.com", csp)
         self.assertIn('nonce="', response.content.decode())
 
     def test_clonar_requereix_ser_administrador_del_projecte(self):
